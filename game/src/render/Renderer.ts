@@ -8,6 +8,7 @@ import {
 } from "../core/types";
 import { v, add, sub, mul, clamp, dist, ik, type V } from "../core/math";
 import { FollowCamera } from "./FollowCamera";
+import { drawTopo, sectors } from "./Topo";
 
 const holdPalette: Record<
   string,
@@ -143,6 +144,8 @@ export class Renderer {
   private restTick = { left: -1, right: -1 };
   private seen = 0;
   private trail: V[] = [];
+  private readonly plates = new Map<string, HTMLImageElement>();
+  private topoTime = 0;
   private bgGradient: CanvasGradient | null = null;
   private spotGradient: CanvasGradient | null = null;
   private bgW = 0;
@@ -187,6 +190,7 @@ export class Renderer {
   }
 
   reset() {
+    this.topoTime = 0;
     this.view.reset();
     this.dynoFocus = 0;
     this.impactFrame = null;
@@ -206,12 +210,7 @@ export class Renderer {
   ) {
     this.resize();
     const ctx = this.ctx;
-    const nextHold =
-      (hands.some((side) => s.contacts[side]?.hold.finish)
-        ? s.route.holds.find((h) => h.finish)
-        : undefined) ??
-      s.route.holds.find((h) => h.checkpoint && !s.visited.has(h.id)) ??
-      s.route.holds.find((h) => h.finish);
+    const nextHold = s.nextHold;
     this.view.reduced = this.reduced;
     this.view.update(
       this.w,
@@ -317,26 +316,13 @@ export class Renderer {
       ctx.translate(kickX, kickY);
     }
 
-    // 2. Architectural angled volume facets on the bouldering wall
-    this.drawWallArchitecture();
-
-    // 3. Overhead warm gym spotlight wash
-    ctx.fillStyle = this.spotGradient!;
-    ctx.fillRect(-8, -8, this.w + 16, this.h + 16);
-
-    // 4. Subtle chalked topo route line between checkpoints & finish
-    ctx.setLineDash([4, 7]);
-    ctx.strokeStyle = "rgba(244, 239, 230, 0.14)";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    s.route.holds
-      .filter((h) => h.checkpoint || h.finish)
-      .forEach((h, i) => {
-        const p = this.toScreen(h.p);
-        i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
-      });
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const illustrated = this.drawLandscape(s);
+    if (!illustrated) {
+      this.drawWallArchitecture();
+      ctx.fillStyle = this.spotGradient!;
+      ctx.fillRect(-8, -8, this.w + 16, this.h + 16);
+    }
+    drawTopo(ctx, s.route, p => this.toScreen(p), "rock");
 
     // 5. Sculpted resin climbing holds
     for (const hold of s.route.holds) {
@@ -465,7 +451,7 @@ export class Renderer {
 
     // 11. Thick stitched bouldering crash-pad mat at floor y = -1.12
     const floor = this.toScreen(v(0, -1.12));
-    if (floor.y < this.h + 8) {
+    if (!illustrated && floor.y < this.h + 8) {
       const matH = Math.max(24, this.h - floor.y + 18);
       // Drop shadow onto floor base
       ctx.fillStyle = "rgba(10, 8, 7, 0.5)";
@@ -507,10 +493,59 @@ export class Renderer {
       this.drawDynoFocusOverlay(s);
     }
 
-    ctx.font = '600 10px "BarlowCondensed", "Fredoka", sans-serif';
-    ctx.fillStyle = "rgba(244, 239, 230, 0.36)";
-    ctx.textAlign = "right";
-    ctx.fillText("BOULDERING WALL · UPPER-BODY CAMPUS", this.w - 20, this.h - 18);
+    if (this.topoTime > 0 && !this.reduced && !showIntent) this.drawPaperReveal(s, dt);
+  }
+
+  revealTopo() {
+    this.topoTime = this.reduced ? 0 : 0.85;
+  }
+
+  private drawLandscape(s: Simulation) {
+    const sector = s.route.sector ?? "canyon";
+    let plate = this.plates.get(sector);
+    if (!plate) {
+      plate = new Image();
+      plate.decoding = "async";
+      plate.src = sectors[sector].art;
+      this.plates.set(sector, plate);
+    }
+    if (!plate.complete || !plate.naturalWidth) return false;
+    // Keep some of the vista on tall screens. The distant cliff moves a fraction
+    // as far as the holds. Screen-to-world input uses only the main follow camera.
+    const scale = Math.max(this.w / plate.naturalWidth, this.h / plate.naturalHeight) * 1.045;
+    const w = plate.naturalWidth * scale, h = plate.naturalHeight * scale;
+    const dx = this.reduced ? 0 : clamp(this.view.center.x * 0.14, -0.1, 0.1);
+    const dy = this.reduced ? 0 : clamp((this.view.center.y - 1.1) * 0.13, -0.28, 0.28);
+    this.ctx.drawImage(plate, (this.w - w) * (0.36 + dx), (this.h - h) * (0.55 - dy), w, h);
+    return true;
+  }
+
+  private drawPaperReveal(s: Simulation, dt: number) {
+    const c = this.ctx;
+    this.topoTime = Math.max(0, this.topoTime - dt);
+    const t = clamp(this.topoTime / 0.68, 0, 1);
+    const edge = (this.w + 100) * t * t * (3 - 2 * t) - 50;
+    c.save();
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(edge + 36, 0);
+    c.lineTo(edge - 36, this.h);
+    c.lineTo(0, this.h);
+    c.clip();
+    c.fillStyle = "#e8dab9";
+    c.fillRect(0, 0, this.w, this.h);
+    c.strokeStyle = "#cfc19f";
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let y = this.origin.y % 36; y < this.h; y += 36) {
+      c.moveTo(0, y); c.lineTo(this.w, y);
+    }
+    for (let x = this.origin.x % 36; x < this.w; x += 36) {
+      c.moveTo(x, 0); c.lineTo(x, this.h);
+    }
+    c.stroke();
+    drawTopo(c, s.route, p => this.toScreen(p), "paper");
+    c.restore();
   }
 
   private drawWallArchitecture() {
@@ -986,12 +1021,15 @@ export class Renderer {
         c.bezierCurveTo(-r * 0.62, -r * 0.45, -r * 0.68, -r * 0.95, 0, -r * 1.14);
         c.closePath();
       } else if (kind === "jug") {
-        // Ergonomic rounded positive bucket
-        c.moveTo(-r * 0.98, -r * 0.08);
-        c.bezierCurveTo(-r * 1.04, -r * 0.68, -r * 0.48, -r * 0.98, 0, -r * 0.94);
-        c.bezierCurveTo(r * 0.52, -r * 0.96, r * 1.05, -r * 0.64, r * 0.98, -r * 0.04);
-        c.bezierCurveTo(r * 0.94, r * 0.55, r * 0.48, r * 0.88, 0, r * 0.86);
-        c.bezierCurveTo(-r * 0.5, r * 0.88, -r * 0.94, r * 0.52, -r * 0.98, -r * 0.08);
+        // A broken lip above a broad incut shelf. The underside tapers like a flake.
+        c.moveTo(-r, -r * 0.2);
+        c.lineTo(-r * 0.71, -r * 0.59);
+        c.lineTo(r * 0.18, -r * 0.76);
+        c.quadraticCurveTo(r * 0.74, -r * 0.8, r, -r * 0.32);
+        c.lineTo(r * 0.83, r * 0.22);
+        c.lineTo(r * 0.24, r * 0.68);
+        c.lineTo(-r * 0.47, r * 0.57);
+        c.quadraticCurveTo(-r, r * 0.4, -r, -r * 0.2);
         c.closePath();
       } else {
         c.ellipse(0, 0, r * 1.08, r * 0.72, -0.08, 0, Math.PI * 2);
@@ -1046,6 +1084,15 @@ export class Renderer {
       c.closePath();
       c.fill();
     } else if (kind === "jug") {
+      c.fillStyle = pal.lo;
+      c.beginPath();
+      c.moveTo(-r, r * 0.04);
+      c.lineTo(-r * 0.42, r * 0.29);
+      c.lineTo(r * 0.18, r * 0.24);
+      c.lineTo(r, -r * 0.19);
+      c.lineTo(r, r);
+      c.lineTo(-r, r);
+      c.fill();
       // Deep recessed shadowed grab pocket scooped into top of jug bucket
       c.fillStyle = pal.pocket;
       c.beginPath();
@@ -1060,7 +1107,7 @@ export class Renderer {
       const chalkAlpha = visited ? 0.78 : 0.36;
       c.fillStyle = `rgba(246, 242, 235, ${chalkAlpha})`;
       c.beginPath();
-      c.ellipse(0, -r * 0.58, r * 0.64, r * 0.13, 0, 0, Math.PI * 2);
+      c.ellipse(0, -r * 0.55, r * 0.60, r * 0.07, -0.085, 0, Math.PI * 2);
       c.fill();
       for (let k = 0; k < 7; k++) {
         const u = (k / 6 - 0.5) * r * 1.16;
@@ -1121,7 +1168,7 @@ export class Renderer {
       c.stroke();
     } else {
       c.strokeStyle = occupied ? "#f4efe6" : "#120f0d";
-      c.lineWidth = occupied ? 2.6 : 2.8;
+      c.lineWidth = occupied ? 2.3 : 1.4;
       c.stroke();
     }
 
@@ -1166,7 +1213,7 @@ export class Renderer {
       }
     } else {
       const by = h.finish ? r * 0.32 : kind === "jug" ? r * 0.28 : r * 0.42;
-      const br = Math.max(2.6, r * 0.14);
+      const br = Math.max(1.25, r * 0.057);
       c.fillStyle = "rgba(18, 15, 13, 0.68)";
       c.beginPath();
       c.arc(0, by, br * 1.45, 0, Math.PI * 2);
@@ -1669,7 +1716,8 @@ export class Renderer {
     // 1. Soft wall cast shadow behind climber
     const shadowCol = "rgba(10, 8, 7, 0.34)";
     c.save();
-    c.translate(4, 6);
+    const shadowOffset = this.scale * (0.045 + clamp(s.flight, 0, 0.3) * 0.32);
+    c.translate(shadowOffset, shadowOffset * 0.75);
     this.drawSculptedLimb(hipL, kneeL, 0.068, 0.05, 0.14, -1, shadowCol, null, "");
     this.drawSculptedLimb(kneeL, footL, 0.048, 0.032, 0.12, -1, shadowCol, null, "");
     this.drawSculptedLimb(hipR, kneeR, 0.068, 0.05, 0.14, 1, shadowCol, null, "");
@@ -1821,6 +1869,15 @@ export class Renderer {
     c.save();
     torsoPath();
     c.clip();
+    // Two planes of cloth catch the same raking light as the rock.
+    c.fillStyle = "#b34f3b";
+    c.beginPath();
+    c.moveTo(0.18 * sc, -0.31 * sc);
+    c.lineTo(0.035 * sc, -0.08 * sc);
+    c.lineTo(0.08 * sc, 0.015 * sc);
+    c.lineTo(-0.065 * sc, 0.15 * sc);
+    c.lineTo(0.22 * sc, 0.18 * sc);
+    c.fill();
     c.fillStyle = "#292420";
     c.beginPath();
     c.moveTo(-0.24 * sc, -0.38 * sc);

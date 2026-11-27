@@ -8,7 +8,7 @@ const motorConfigs: PilotOptions[] = [
   {},                           // 3 Razor Edges
   { y: 0.3, settle: 25 },       // 4 Twin Fins
   {},                           // 5 Pendulum Traverse
-  {},                           // 6 Cross-Body
+  { y: 0.35, offset: 0.8, settle: 0 }, // 6 Cross-Body
   {},                           // 7 Launchpad
   {},                           // 8 Under the Roof
   {},                           // 9 Split Decision
@@ -74,6 +74,7 @@ for (const controller of ["motors", "anchors"] as const) {
       catches: s.catchCount,
       crossed: s.crossed,
       flew: s.flew,
+      landedRouteDyno: s.landedRouteDyno,
       longestFlight: s.longestFlight,
       undercling: s.undercling,
       remainingReserve: s.reserve,

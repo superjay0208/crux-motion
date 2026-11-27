@@ -1273,6 +1273,44 @@ footer {
 }
 
 /* ── Overlays & Modals ── */
+.playing.camera-play .camera-preview {
+  order: -1;
+  width: 100%;
+  aspect-ratio: var(--video-aspect, 16 / 9);
+  height: auto;
+  min-height: 0;
+  max-height: 38vh;
+  margin: 0 0 8px;
+}
+
+@media (min-width: 701px) {
+  .playing.camera-play .shell {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 35vw, 580px);
+  }
+  .playing.camera-play.large-preview .shell {
+    grid-template-columns: minmax(0, 1fr) min(46vw, 760px);
+  }
+  .playing.camera-play.large-preview .camera-preview {
+    max-height: 54vh;
+  }
+}
+.preview-size {
+  position: absolute;
+  z-index: 1;
+  right: 6px;
+  bottom: 6px;
+  padding: 4px 8px;
+  background: #151310e8;
+  color: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+@media (max-width: 700px) {
+  .preview-size { display: none; }
+  .playing.camera-play .wall-wrap,
+  .playing.camera-play #wall { min-height: 310px; height: 48svh; }
+}
+
 .game-overlay {
   position: absolute;
   inset: 0;
@@ -2305,4 +2343,92 @@ dialog .secondary {
   .overlay-card {
     padding: 22px;
   }
+}
+
+/* The cover and route cards share the paper used by the route-to-wall reveal. */
+body:not(.playing) {
+  min-height: 100svh;
+  padding-bottom: 24px;
+  background: #f3ecd9;
+  color: #292b26;
+}
+body:not(.playing) .masthead { border-color: #c6bea9; }
+body:not(.playing) .wordmark { color: #292b26; }
+body:not(.playing) .mark, body:not(.playing) .wordmark-motion { color: #aa4229; }
+body:not(.playing) .wordmark-motion { border-color: #bdb6a3; }
+body:not(.playing) .text-button,
+.intro .secondary {
+  background: transparent;
+  color: #2e362e;
+  border: 1px solid #9c9986;
+  box-shadow: none;
+}
+.intro h1 {
+  font-family: "Bebas Neue", sans-serif;
+  color: #242c28;
+  font-size: clamp(66px, 6.3vw, 104px);
+  line-height: .94;
+  letter-spacing: -.025em;
+  margin: 12px 0;
+}
+.intro h1 em { color: #a83f28; }
+.intro-copy { color: #42483c; max-width: 36ch; }
+.intro .primary { background: #303e35; color: #fff5d9; border-color: #26352c; box-shadow: none; }
+.intro .primary:hover { background: #405447; }
+.intro .primary span { color: #f8cd80; }
+.intro .secondary:hover, body:not(.playing) .text-button:hover { background: #e8dec7; }
+.intro .privacy-note, .front-boulder-header { color: #52594c; }
+.intro .front-boulder-section { border-color: #c6bea9; }
+.front-boulder-grid .boulder-card {
+  background: #ede4ce;
+  color: #29352b;
+  border: 1px solid #c0b9a4;
+  border-radius: 3px;
+  box-shadow: none;
+  padding: 6px 8px;
+  gap: 3px;
+}
+.front-boulder-grid .boulder-card:hover { border-color: #6b705d; background: #f8f1df; }
+.front-boulder-grid .boulder-card.active {
+  background: #f9f2dc;
+  border-color: #9f412a;
+  box-shadow: inset 0 -3px #9f412a;
+}
+.front-boulder-grid .boulder-card.cleared { border-left: 3px solid #40764f; }
+.front-boulder-grid .boulder-card-top { color: #675e47; min-height: 36px; align-items: flex-start; }
+.card-topo { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); width: 44px; height: 37px; }
+.front-boulder-grid .boulder-grade {
+  color: #5c5947; background: transparent; border: 0; padding: 0;
+}
+.front-boulder-grid .boulder-card strong { color: #273129; font: 700 15px/1.1 "BarlowCondensed", sans-serif; white-space: normal; }
+.front-boulder-grid .boulder-card small { color: #575948; font-size: 9px; }
+.front-boulder-grid .hold-dots i { outline: 1px solid #514a3933; }
+body:not(.playing) .wall-wrap { border-radius: 3px; border-color: #383a34; box-shadow: 0 4px 14px #30282025; }
+body:not(.playing) .wall-top span { text-transform: uppercase; background: #20262cce; }
+body:not(.playing) .wall-legend { display: none; }
+.wall-caption {
+  bottom: 0; left: 0; right: 0; border: 0; border-radius: 0; gap: 2px;
+  padding: 42px 22px 16px; background: linear-gradient(transparent, #1e1827d9);
+}
+.wall-caption .tiny-tag { color: #f4dac3; text-transform: uppercase; }
+.wall-caption strong { color: #fff5df; font: 400 clamp(24px, 2.5vw, 42px)/1 "Bebas Neue", sans-serif; }
+@media (min-width: 1121px) {
+  body:not(.playing) .shell { grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr); gap: 3%; }
+}
+@media (min-width: 701px) and (min-height: 670px) {
+  body:not(.playing) .masthead { height: clamp(60px, 9svh, 84px); }
+  body:not(.playing) .shell { min-height: clamp(530px, 76svh, 760px); margin-top: 18px; }
+}
+@media (max-width: 700px) {
+  body:not(.playing) .shell { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; }
+  body:not(.playing) .intro { display: contents; }
+  .intro h1 { margin: 8px 0 0; }
+  .intro-copy { max-width: 100%; }
+  .intro .launch-actions { margin-top: 2px; }
+  .intro .privacy-note { margin: 0; }
+  body:not(.playing) .wall-wrap { order: 1; min-height: 0; margin-top: 4px; }
+  body:not(.playing) #wall { height: clamp(270px, 77vw, 430px); min-height: 0; }
+  .intro .front-boulder-section { order: 2; margin: 6px 0 16px; }
+  .front-boulder-grid .boulder-card-top { min-height: 31px; }
+  .card-topo { width: 39px; height: 33px; }
 }

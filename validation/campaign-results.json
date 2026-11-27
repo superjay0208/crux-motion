@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T07:00:11.814Z",
+  "generatedAt": "2026-11-27T08:21:32.140Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -12,6 +12,7 @@
       "catches": 5,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -34,6 +35,7 @@
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -56,6 +58,7 @@
       "catches": 5,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -78,6 +81,7 @@
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -100,13 +104,14 @@
       "catches": 6,
       "crossed": true,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9702621860973845,
-        "right": 0.9611917719523695
+        "left": 0.9688790306985057,
+        "right": 0.9603917141667
       },
-      "overallReserve": 0.9604026011340516,
+      "overallReserve": 0.9591893065853946,
       "config": {
         "controller": "anchors"
       },
@@ -117,18 +122,19 @@
       "name": "Cross-Body",
       "pass": true,
       "freshReplay": true,
-      "ticks": 268,
-      "seconds": 2.233333333333328,
+      "ticks": 271,
+      "seconds": 2.258333333333328,
       "catches": 5,
       "crossed": true,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.963989325500532,
-        "right": 0.960479291229342
+        "left": 0.9623001034326597,
+        "right": 0.9594725607610449
       },
-      "overallReserve": 0.9646405085416355,
+      "overallReserve": 0.9632232583929353,
       "config": {
         "controller": "anchors"
       },
@@ -144,13 +150,14 @@
       "catches": 4,
       "crossed": false,
       "flew": true,
+      "landedRouteDyno": true,
       "longestFlight": 0.12499999999999999,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9662007805416497,
-        "right": 0.9644633311616169
+        "left": 0.9672105466551724,
+        "right": 0.9652959354002058
       },
-      "overallReserve": 0.969464623057618,
+      "overallReserve": 0.9708427409545671,
       "config": {
         "controller": "anchors"
       },
@@ -166,13 +173,14 @@
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": true,
       "remainingReserve": {
-        "left": 0.9603232053284786,
-        "right": 0.9720022286974251
+        "left": 0.9590476785729162,
+        "right": 0.9711674302394185
       },
-      "overallReserve": 0.9576124132780183,
+      "overallReserve": 0.9564480722882583,
       "config": {
         "controller": "anchors"
       },
@@ -188,6 +196,7 @@
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -208,15 +217,16 @@
       "ticks": 437,
       "seconds": 3.6416666666666564,
       "catches": 6,
-      "crossed": false,
+      "crossed": true,
       "flew": true,
+      "landedRouteDyno": true,
       "longestFlight": 0.12499999999999999,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9519234050503838,
-        "right": 0.9521784448102993
+        "left": 0.9525563183060792,
+        "right": 0.9527748759682394
       },
-      "overallReserve": 0.942020432484923,
+      "overallReserve": 0.9428010597131603,
       "config": {
         "controller": "anchors"
       },
@@ -232,13 +242,14 @@
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9450495138138146,
-        "right": 0.9472055567077973
+        "left": 0.9425912804777267,
+        "right": 0.9448475763179579
       },
-      "overallReserve": 0.9606688297466536,
+      "overallReserve": 0.9588053110715137,
       "config": {
         "controller": "anchors"
       },
@@ -254,13 +265,14 @@
       "catches": 9,
       "crossed": false,
       "flew": true,
+      "landedRouteDyno": true,
       "longestFlight": 0.12499999999999999,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9241255777303313,
-        "right": 0.9193212616921294
+        "left": 0.9226769635789192,
+        "right": 0.9179764858272915
       },
-      "overallReserve": 0.9520305182740255,
+      "overallReserve": 0.9509401354743047,
       "config": {
         "controller": "anchors"
       },

@@ -139,6 +139,33 @@ test("landing page loads with zero runtime errors, zero 4xx/5xx responses, and z
   guards.assertClean();
 });
 
+test("the field guide draws route-specific maps and opens each sector on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const guards = attachRuntimeGuards(page);
+  await page.goto("/");
+  const maps = page.locator(".card-topo");
+  await expect(maps).toHaveCount(12);
+  const printedMaps = await maps.evaluateAll(nodes => nodes.map(n => (n as HTMLCanvasElement).toDataURL()));
+  expect(new Set(printedMaps).size).toBeGreaterThan(9);
+  await expect(page.locator("#wall-label")).toHaveText("Ember Canyon");
+  const wall = (await page.locator("#wall").boundingBox())!;
+  const routesBox = (await page.locator("#front-boulder-grid").boundingBox())!;
+  expect(wall.y + wall.height).toBeLessThan(routesBox.y);
+  expect(wall.y + wall.height).toBeLessThan(844);
+  for (const [index, sector, name] of [[6, "grotto", "Tide Grotto"], [11, "alpine", "High Divide"]] as const) {
+    const art = page.waitForResponse(response => response.url().includes(`/${sector}-`) && response.ok());
+    await page.locator(`[data-intro-route="${index}"]`).click();
+    await art;
+    await expect(page.locator("#wall-label")).toHaveText(name);
+  }
+  await page.locator("#wall").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: resolve(screenshotsDir, "atlas-mobile.jpg"), type: "jpeg", quality: 88 });
+  await page.locator("#practice-start").click();
+  await expect(page.locator("#route-name")).toHaveText("The King Line");
+  guards.assertClean();
+});
+
 test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips, palm turn, pause/retry, Grip lab 4-class meter -> Watch beta (ATTEMPT REVIEW), routes, and Cross-Body beta", async ({
   page,
 }) => {
@@ -347,7 +374,7 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
   await expect(page.locator("#modal")).not.toHaveAttribute("open", "");
   expect(await page.evaluate(() => window.cruxMotion.route)).toBe(5);
   await expect(page.locator("#route-name")).toHaveText("Cross-Body");
-  await expect(page.locator("#progress-label")).toContainText("Match TOP");
+  await expect(page.locator("#progress-label")).toContainText("Cross arms while supported");
 
   await page.locator("#watch-beta").click();
   await expect(page.locator("#session-mode")).toHaveText("ATTEMPT REVIEW");

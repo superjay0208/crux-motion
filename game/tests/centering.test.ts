@@ -127,7 +127,7 @@ describe("continuous climbing workspace", () => {
     expect(c.frameEdge.left).toBe(true);
     expect(c.resetSafe.left).toBe(false);
 
-    // Moving into intermediate band (y = 0.08, between 0.018 and 0.12) clears frameEdge while keeping resetSafe false.
+    // A wrist at 8% height is now inside the expanded return guide.
     const band = structuredClone(safe);
     band.sequence = 6;
     band.t = 1020;
@@ -137,7 +137,7 @@ describe("continuous climbing workspace", () => {
     band.pose[15].y = 0.08;
     c.process(band);
     expect(c.frameEdge.left).toBe(false);
-    expect(c.resetSafe.left).toBe(false);
+    expect(c.resetSafe.left).toBe(true);
 
     c.process({ ...safe, sequence: 7, t: 1100 });
     expect(c.frameEdge.left).toBe(false);

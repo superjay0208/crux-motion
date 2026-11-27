@@ -11,6 +11,7 @@ export type PilotOptions = {
   first?: number;
   releaseTick?: number;
   finishInside?: boolean;
+  skipDyno?: boolean;
 };
 export function pilot(index: number, opts: PilotOptions = {}) {
   const controller = opts.controller ?? "motors";
@@ -239,7 +240,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
     if (hands.some((s) => sim.contacts[s]?.hold.id === hold.id) && !hold.finish)
       continue;
 
-    if (index === 6 && hold.id === "move-0") {
+    if (!opts.skipDyno && index === 6 && hold.id === "move-0") {
       pushDyno(hold);
       advance(30, () => {
         support("left", 0.35);
@@ -247,7 +248,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
       });
       continue;
     }
-    if (index === 9 && hold.id === "move-1") {
+    if (!opts.skipDyno && index === 9 && hold.id === "move-1") {
       const launch = sim.route.holds.find((h) => h.id === "move-0")!;
       matchHold(launch);
       swingDyno(hold);
@@ -257,7 +258,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
       });
       continue;
     }
-    if (index === 11 && hold.id === "move-2") {
+    if (!opts.skipDyno && index === 11 && hold.id === "move-2") {
       const rest = sim.route.holds.find((h) => h.id === "move-1")!;
       matchHold(rest);
       pushDyno(hold);
@@ -284,7 +285,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
             ? "left"
             : lower
         : equal
-          ? index === 5 && controller === "anchors"
+          ? index === 5
             ? hold.p.x >= 0
               ? "left"
               : "right"

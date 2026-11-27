@@ -49,7 +49,7 @@ const beats = [
   "B2 · Pinch Pillar",
   "B3 · Swing Line",
   "B3 · Twist & Reach",
-  "B3 · Double Dyno",
+  "B3 · Vertical Dyno",
   "B4 · Undercling Lip",
   "B4 · Dual Beta",
   "B5 · Swing Dyno",
@@ -76,6 +76,7 @@ export const routes: Route[] = names.map((name, i) => {
     hold("start-r", 0.32, 1.1, "jug", { label: "START" }),
   ];
   let topOffset = 0.32;
+  let dyno: Route["dyno"];
   switch (i) {
     case 0: // 1. Warmup Buckets (B1 · Jugs) — generous alternating jugs to TOP
       h.push(hold("move-0", -0.22, 1.36, "jug", { checkpoint: true, label: "1", radius: 0.19 }));
@@ -101,25 +102,26 @@ export const routes: Route[] = names.map((name, i) => {
       h.push(hold("move-3", 0.22, 2.18, "pinch", { checkpoint: true, label: "4" }));
       break;
     case 4: // 5. Pendulum Traverse (B3 · Swing Line) — wide sweeping lateral traverse
-      h.push(hold("move-0", -0.54, 1.36, "jug", { checkpoint: true, label: "1" }));
-      h.push(hold("move-1", -0.16, 1.60, "jug", { checkpoint: true, label: "2" }));
-      h.push(hold("move-2", 0.44, 1.54, "jug", { checkpoint: true, label: "3" }));
-      h.push(hold("move-3", 0.14, 1.86, "jug", { checkpoint: true, label: "4" }));
+      h.push(hold("move-0", -0.62, 1.4, "jug", { checkpoint: true, label: "1" }));
+      h.push(hold("move-1", -0.18, 1.65, "jug", { checkpoint: true, label: "2" }));
+      h.push(hold("move-2", 0.51, 1.58, "jug", { checkpoint: true, label: "3" }));
+      h.push(hold("move-3", 0.16, 1.92, "jug", { checkpoint: true, label: "4" }));
       break;
     case 5: // 6. Cross-Body (B3 · Twist & Reach) — tight centerline-crossing Jug & Pinch offsets
-      h.push(hold("move-0", 0.28, 1.40, "jug", { checkpoint: true, label: "1" }));
-      h.push(hold("move-1", -0.26, 1.68, "pinch", { checkpoint: true, label: "2" }));
-      h.push(hold("move-2", 0.22, 1.96, "pinch", { checkpoint: true, label: "3" }));
+      h.push(hold("move-0", 0.34, 1.43, "jug", { checkpoint: true, label: "1" }));
+      h.push(hold("move-1", -0.32, 1.74, "pinch", { checkpoint: true, label: "2" }));
+      h.push(hold("move-2", 0.26, 2.05, "pinch", { checkpoint: true, label: "3" }));
       break;
     case 6: // 7. Launchpad (B3 · Double Dyno) — open dyno gap to big match catch jug, then TOP
-      h.push(hold("move-0", 0, 1.68, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.24 }));
+      dyno = { from: ["start-l", "start-r"], to: "move-0" };
+      h.push(hold("move-0", 0, 1.78, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.24 }));
       topOffset = 0.32;
       break;
     case 7: // 8. Under the Roof (B4 · Undercling Lip) — inverted SCOOP opposing high lip pinch
-      h.push(hold("move-0", -0.26, 1.48, "jug", { checkpoint: true, label: "1" }));
-      h.push(hold("move-1", 0.12, 1.20, "jug", { checkpoint: true, label: "SCOOP", direction: v(0, -1), radius: 0.17 }));
-      h.push(hold("move-2", 0.24, 1.80, "pinch", { checkpoint: true, label: "LIP" }));
-      h.push(hold("move-3", -0.14, 2.06, "jug", { checkpoint: true, label: "4" }));
+      h.push(hold("move-0", -0.3, 1.52, "jug", { checkpoint: true, label: "1" }));
+      h.push(hold("move-1", 0.14, 1.21, "jug", { checkpoint: true, label: "SCOOP", direction: v(0, -1), radius: 0.17 }));
+      h.push(hold("move-2", 0.29, 1.88, "pinch", { checkpoint: true, label: "LIP" }));
+      h.push(hold("move-3", -0.17, 2.16, "jug", { checkpoint: true, label: "4" }));
       break;
     case 8: // 9. Split Decision (B4 · Dual Beta) — Left: 2 fast Crimps; Right: 4-Jug arc with REST
       h.push(hold("move-0", -0.38, 1.48, "crimp", { checkpoint: true, label: "L1" }));
@@ -131,22 +133,24 @@ export const routes: Route[] = names.map((name, i) => {
       topOffset = 0.28;
       break;
     case 9: // 10. Ricochet (B5 · Swing Dyno) — offset launch jug + lateral swing dyno across wall
-      h.push(hold("move-0", -0.28, 1.40, "jug", { checkpoint: true, label: "LAUNCH", match: true, radius: 0.21 }));
-      h.push(hold("move-1", 0.24, 1.84, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.24 }));
+      dyno = { from: ["move-0", "move-0"], to: "move-1" };
+      h.push(hold("move-0", -0.35, 1.44, "jug", { checkpoint: true, label: "LAUNCH", match: true, radius: 0.21 }));
+      h.push(hold("move-1", 0.32, 1.94, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.24 }));
       topOffset = 0.34;
       break;
     case 10: // 11. Vice Grip (B5 · Crimp + Sidepull Pinch) — mixed crimps & angled sidepull pinches
-      h.push(hold("move-0", -0.20, 1.38, "crimp", { checkpoint: true, label: "1" }));
-      h.push(hold("move-1", 0.22, 1.64, "pinch", { checkpoint: true, label: "PULL", direction: v(0.6, 0.8), radius: 0.16 }));
-      h.push(hold("move-2", -0.22, 1.90, "pinch", { checkpoint: true, label: "PULL", direction: v(-0.6, 0.8), radius: 0.16 }));
-      h.push(hold("move-3", 0.18, 2.16, "crimp", { checkpoint: true, label: "4" }));
+      h.push(hold("move-0", -0.24, 1.42, "crimp", { checkpoint: true, label: "1" }));
+      h.push(hold("move-1", 0.27, 1.71, "pinch", { checkpoint: true, label: "PULL", direction: v(0.6, 0.8), radius: 0.16 }));
+      h.push(hold("move-2", -0.28, 2.01, "pinch", { checkpoint: true, label: "PULL", direction: v(-0.6, 0.8), radius: 0.16 }));
+      h.push(hold("move-3", 0.22, 2.29, "crimp", { checkpoint: true, label: "4" }));
       break;
     case 11: // 12. The King Line (B6 · Full Boulder) — pinch start, REST jug, dyno gap, crimp top-out
-      h.push(hold("move-0", -0.30, 1.38, "pinch", { checkpoint: true, label: "1", radius: 0.15 }));
-      h.push(hold("move-1", 0.12, 1.62, "jug", { checkpoint: true, match: true, label: "REST", radius: 0.21 }));
-      h.push(hold("move-2", -0.04, 2.14, "jug", { checkpoint: true, match: true, label: "CATCH", radius: 0.24 }));
-      h.push(hold("move-3", 0.18, 2.34, "crimp", { checkpoint: true, label: "4" }));
-      h.push(hold("move-4", -0.16, 2.56, "crimp", { checkpoint: true, label: "5" }));
+      dyno = { from: ["move-1", "move-1"], to: "move-2" };
+      h.push(hold("move-0", -0.35, 1.4, "pinch", { checkpoint: true, label: "1", radius: 0.15 }));
+      h.push(hold("move-1", 0.14, 1.67, "jug", { checkpoint: true, match: true, label: "REST", radius: 0.21 }));
+      h.push(hold("move-2", -0.06, 2.23, "jug", { checkpoint: true, match: true, label: "CATCH", radius: 0.24 }));
+      h.push(hold("move-3", 0.22, 2.44, "crimp", { checkpoint: true, label: "4" }));
+      h.push(hold("move-4", -0.19, 2.68, "crimp", { checkpoint: true, label: "5" }));
       topOffset = 0.28;
       break;
   }
@@ -161,13 +165,20 @@ export const routes: Route[] = names.map((name, i) => {
   );
   return {
     id: `motion-${String(i + 1).padStart(2, "0")}`,
+    sector: i < 4 ? "canyon" : i < 8 ? "grotto" : "alpine",
+    topoBranches: i === 8 ? [
+      ["start-l", "move-0", "move-1", "top"],
+      ["start-r", "move-2", "move-3", "move-4", "move-5", "top"],
+    ] : undefined,
+    revision: [4, 5, 6, 7, 9, 10, 11].includes(i) ? 2 : 1,
     name,
     subtitle: beats[i],
     hint: hints[i],
     difficulty: difficulties[i],
     holds: h,
     start: ["start-l", "start-r"],
-    goal: "none",
+    goal: dyno ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : "none",
+    dyno,
     theme: ["#7ce3c6", "#f3ba77", "#a3bbed"][i % 3],
     fallY: -1.6,
   };

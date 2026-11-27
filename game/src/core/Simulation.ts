@@ -108,6 +108,8 @@ export class Simulation {
   lastCause = "";
   private recentReleases: { id: string; tick: number }[] = [];
   private launchHolds = new Set<string>();
+  private leftFromMarkedHolds = false;
+  landedRouteDyno = false;
   private openedHold: Partial<Record<Hand, string>> = {};
   private slippedHold: Partial<Record<Hand, string>> = {};
   private armFrameTick = { left: 0, right: 0 };
@@ -223,6 +225,9 @@ export class Simulation {
     if (!c) return;
     const otherSide: Hand = side === "left" ? "right" : "left";
     const otherAttached = !!this.contacts[otherSide];
+    if (otherAttached && this.route.dyno) {
+      this.leftFromMarkedHolds = !slip && this.onLaunchHolds();
+    }
     if (!slip) {
       this.openedHold[side] = c.hold.id;
       this.intentionalReleaseTick[side] = this.tick;
@@ -391,6 +396,8 @@ export class Simulation {
         this.emit("catch", anchor, message, side, clamp(speed / 2, 0.35, 2));
       }
       if (dyno) {
+        if (!other && this.intentionalFlight && this.leftFromMarkedHolds && hold.id === this.route.dyno?.to)
+          this.landedRouteDyno = true;
         this.flew = true;
         this.longestFlight = Math.max(this.longestFlight, this.flight);
         if (other) {
@@ -1070,7 +1077,7 @@ export class Simulation {
       this.state = "fallen";
       this.emit("fall", this.rig.com(), this.lastCause || "Missed the catch");
     } else if (
-      count === 2 &&
+      this.objectiveMet && count === 2 &&
       hands.every((s) => this.contacts[s]?.hold.finish)
     ) {
       this.finishDwell += this.dt;
@@ -1086,6 +1093,48 @@ export class Simulation {
         );
       }
     } else this.finishDwell = 0;
+  }
+  private onLaunchHolds() {
+    if (!this.route.dyno) return false;
+    const [a, b] = this.route.dyno.from;
+    const left = this.contacts.left?.hold.id;
+    const right = this.contacts.right?.hold.id;
+    return (left === a && right === b) || (left === b && right === a);
+  }
+  get objectiveMet() {
+    switch (this.route.goal) {
+      case "flight": return this.route.dyno ? this.landedRouteDyno : this.flew;
+      case "cross": return this.crossed;
+      case "undercling": return this.undercling;
+      default: return true;
+    }
+  }
+  get objectiveCue() {
+    if (this.objectiveMet) return "";
+    const transfer = this.route.dyno;
+    if (transfer) {
+      const from = this.route.holds.find(h => h.id === transfer.from[0])!;
+      return `Dyno from ${from.label} to CATCH`;
+    }
+    if (this.route.goal === "cross") return "Cross arms while supported";
+    return "Catch SCOOP palm up";
+  }
+  get nextHold() {
+    const route = this.route;
+    if (!this.objectiveMet) {
+      if (route.dyno) {
+        const { from, to } = route.dyno;
+        const pair = hands.map(side => this.contacts[side]?.hold.id);
+        const target = this.onLaunchHolds() || (this.leftFromMarkedHolds && this.dynoLaunch) ? to :
+          from.find(id => !pair.includes(id)) ?? from[0];
+        return route.holds.find(h => h.id === target);
+      }
+      if (route.goal === "undercling") return route.holds.find(h => h.direction.y < -0.5);
+      if (route.goal === "cross") return route.holds.find(h => h.checkpoint);
+    }
+    const finish = route.holds.find(h => h.finish);
+    if (hands.some(side => this.contacts[side]?.hold.finish)) return finish;
+    return route.holds.find(h => h.checkpoint && !this.visited.has(h.id)) ?? finish;
   }
   replay(): Replay {
     return {
@@ -1109,6 +1158,7 @@ export class Simulation {
       visited: [...this.visited],
       crossed: this.crossed,
       flew: this.flew,
+      landedRouteDyno: this.landedRouteDyno,
       undercling: this.undercling,
       catchCount: this.catchCount,
       dynoWindowRemaining: this.dynoWindowRemaining,

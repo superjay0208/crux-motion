@@ -1,8 +1,8 @@
 {
-  "url": "http://127.0.0.1:51456/crux-motion/",
+  "url": "http://127.0.0.1:58928/crux-motion/",
   "mode": "subpath",
-  "recordedAt": "2026-11-18T07:02:37.747Z",
-  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0",
+  "recordedAt": "2026-11-27T08:23:13.557Z",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
   "runtimeHygiene": {
     "pageErrors": 0,
     "consoleErrors": 0,
@@ -10,12 +10,12 @@
     "externalRequests": 0
   },
   "initialLoad": {
-    "domContentLoadedMs": 85.3,
-    "loadEventMs": 101.5,
+    "domContentLoadedMs": 145.7,
+    "loadEventMs": 167.6,
     "fcpMs": null,
-    "requestsCount": 9,
-    "transferBytes": 902087,
-    "responseBodyBytes": 899387,
+    "requestsCount": 10,
+    "transferBytes": 1003016,
+    "responseBodyBytes": 1000016,
     "heavyCameraAssetsOnLanding": 0,
     "displayFontLoaded": true,
     "fontsLoaded": {
@@ -31,34 +31,34 @@
       "controller": "anchors",
       "frames": 86
     },
-    "wallDemoTickAttr": "25",
-    "wallCaption": "01 / WARMUP BUCKETSB1 · Jugs"
+    "wallDemoTickAttr": "15",
+    "wallCaption": "B1 · JugsWarmup Buckets"
   },
   "performance": {
     "introShowcase180Frames": {
       "frames": 180,
-      "elapsedMs": 3043.2,
-      "simTicksAdvanced": 243,
-      "fps": 59.15,
+      "elapsedMs": 3575.2,
+      "simTicksAdvanced": 253,
+      "fps": 50.35,
       "frameDeltaP50Ms": 16.7,
-      "frameDeltaP95Ms": 16.8,
-      "frameDeltaMaxMs": 50,
-      "frameWorkMeanMs": 1.16,
-      "frameWorkP50Ms": 1.1,
-      "frameWorkP95Ms": 1.5,
+      "frameDeltaP95Ms": 17.3,
+      "frameDeltaMaxMs": 83.6,
+      "frameWorkMeanMs": 1.05,
+      "frameWorkP50Ms": 1,
+      "frameWorkP95Ms": 1.3,
       "longTasksCount": 0,
       "longTasksMaxMs": 0
     },
     "practiceClimb180Frames": {
       "frames": 180,
-      "elapsedMs": 3013.5,
-      "simTicksAdvanced": 270,
-      "fps": 59.73,
+      "elapsedMs": 3156.2,
+      "simTicksAdvanced": 325,
+      "fps": 57.03,
       "frameDeltaP50Ms": 16.7,
-      "frameDeltaP95Ms": 16.8,
-      "frameDeltaMaxMs": 17.1,
-      "frameWorkMeanMs": 1.46,
-      "frameWorkP50Ms": 1.4,
+      "frameDeltaP95Ms": 17.3,
+      "frameDeltaMaxMs": 167.2,
+      "frameWorkMeanMs": 1.36,
+      "frameWorkP50Ms": 1.3,
       "frameWorkP95Ms": 1.8,
       "longTasksCount": 0,
       "longTasksMaxMs": 0
@@ -76,39 +76,39 @@
     }
   },
   "diagnostics": {
-    "url": "http://127.0.0.1:51456/crux-motion/diagnostics.html",
+    "url": "http://127.0.0.1:58928/crux-motion/diagnostics.html",
     "reports": [
       {
         "provider": "paired",
         "frames": 5,
-        "initializationAndRunMs": 4888.9000000059605,
+        "initializationAndRunMs": 4708.5,
         "inferenceMs": [
-          4520.39999999851,
-          17.900000005960464,
-          16.80000000447035,
-          16.200000002980232,
-          17.399999998509884
+          4366.29999999702,
+          12.200000002980232,
+          13.200000002980232,
+          16.100000001490116,
+          15.899999998509884
         ],
         "detectedHands": 0,
         "pass": true,
         "delegate": "GPU",
-        "steadyStateMeanMs": 17.08
+        "steadyStateMeanMs": 14.35
       },
       {
         "provider": "holistic",
         "frames": 5,
-        "initializationAndRunMs": 2432.89999999851,
+        "initializationAndRunMs": 2387,
         "inferenceMs": [
-          2146.89999999851,
-          11.299999997019768,
-          9.399999998509884,
-          9.399999998509884,
-          10.799999997019768
+          2137.1999999955297,
+          10.299999997019768,
+          9.5,
+          9.400000005960464,
+          9.700000002980232
         ],
         "detectedHands": 0,
         "pass": true,
         "delegate": "GPU",
-        "steadyStateMeanMs": 10.22
+        "steadyStateMeanMs": 9.73
       }
     ]
   }

@@ -83,12 +83,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 113,
+                  "duration": 84,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.315Z",
+                  "startTime": "2026-11-27T08:22:07.776Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -117,12 +117,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 87,
+                  "duration": 88,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.446Z",
+                  "startTime": "2026-11-27T08:22:07.878Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +151,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 65,
+                  "duration": 58,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.540Z",
+                  "startTime": "2026-11-27T08:22:07.974Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -185,12 +185,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 71,
+                  "duration": 66,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.613Z",
+                  "startTime": "2026-11-27T08:22:08.041Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -219,12 +219,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 23,
+                  "duration": 25,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.692Z",
+                  "startTime": "2026-11-27T08:22:08.117Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -253,12 +253,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 14,
+                  "duration": 11,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.723Z",
+                  "startTime": "2026-11-27T08:22:08.151Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -292,7 +292,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.744Z",
+                  "startTime": "2026-11-27T08:22:08.169Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -303,6 +303,52 @@
           "id": "381c53c131d04f5e8243-08b9504d00a6f1403ecd",
           "file": "assets.spec.ts",
           "line": 82,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "capture.spec.ts",
+      "file": "capture.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "camera play shows the uncropped feed beside the wall and expands on demand",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7350,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "Webcam preview (CSS pixels) {\n  standard: { x: \u001b[33m774.40625\u001b[39m, y: \u001b[33m56\u001b[39m, width: \u001b[33m446\u001b[39m, height: \u001b[33m273.59375\u001b[39m },\n  enlarged: { x: \u001b[33m633.609375\u001b[39m, y: \u001b[33m56\u001b[39m, width: \u001b[33m586.796875\u001b[39m, height: \u001b[33m388.796875\u001b[39m },\n  mobile: { x: \u001b[33m17.546875\u001b[39m, y: \u001b[33m519.109375\u001b[39m, width: \u001b[33m352.90625\u001b[39m, height: \u001b[33m264.671875\u001b[39m }\n}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T08:22:08.204Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a0260cabe6bbf638b217-87e1303757ab9dd87385",
+          "file": "capture.spec.ts",
+          "line": 2,
           "column": 1
         }
       ]
@@ -329,12 +375,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1458,
+                  "duration": 799,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:14.794Z",
+                  "startTime": "2026-11-27T08:22:15.835Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -345,6 +391,40 @@
           "id": "a8475ef9564cfbc88065-b0c1dd86f90576e1e319",
           "file": "gameplay.spec.ts",
           "line": 41,
+          "column": 1
+        },
+        {
+          "title": "the field guide draws route-specific maps and opens each sector on a phone",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 617,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-27T08:22:16.643Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a8475ef9564cfbc88065-d33dbd84cefd02acb2f2",
+          "file": "gameplay.spec.ts",
+          "line": 88,
           "column": 1
         },
         {
@@ -363,12 +443,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3758,
+                  "duration": 3524,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:16.558Z",
+                  "startTime": "2026-11-27T08:22:17.270Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -378,7 +458,7 @@
           ],
           "id": "a8475ef9564cfbc88065-d6075f8645deabcff1c8",
           "file": "gameplay.spec.ts",
-          "line": 88,
+          "line": 125,
           "column": 1
         },
         {
@@ -397,12 +477,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2290,
+                  "duration": 2221,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:20.332Z",
+                  "startTime": "2026-11-27T08:22:20.812Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -412,7 +492,7 @@
           ],
           "id": "a8475ef9564cfbc88065-e1426ad890f01b335527",
           "file": "gameplay.spec.ts",
-          "line": 280,
+          "line": 317,
           "column": 1
         },
         {
@@ -431,12 +511,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 503,
+                  "duration": 463,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:22.634Z",
+                  "startTime": "2026-11-27T08:22:23.043Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -446,7 +526,7 @@
           ],
           "id": "a8475ef9564cfbc88065-f578ad5ef7b45f91d4e9",
           "file": "gameplay.spec.ts",
-          "line": 370,
+          "line": 407,
           "column": 3
         },
         {
@@ -465,12 +545,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 517,
+                  "duration": 486,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:23.148Z",
+                  "startTime": "2026-11-27T08:22:23.514Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -480,7 +560,7 @@
           ],
           "id": "a8475ef9564cfbc88065-20155ff8ed15754e1d86",
           "file": "gameplay.spec.ts",
-          "line": 370,
+          "line": 407,
           "column": 3
         },
         {
@@ -499,12 +579,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 488,
+                  "duration": 494,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:23.676Z",
+                  "startTime": "2026-11-27T08:22:24.009Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -514,7 +594,7 @@
           ],
           "id": "a8475ef9564cfbc88065-faf95ff07093d108abde",
           "file": "gameplay.spec.ts",
-          "line": 370,
+          "line": 407,
           "column": 3
         },
         {
@@ -533,12 +613,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 8237,
+                  "duration": 3640,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:24.178Z",
+                  "startTime": "2026-11-27T08:22:24.510Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -548,7 +628,7 @@
           ],
           "id": "a8475ef9564cfbc88065-7889a93c0342341914c4",
           "file": "gameplay.spec.ts",
-          "line": 403,
+          "line": 440,
           "column": 1
         },
         {
@@ -567,12 +647,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3922,
+                  "duration": 4165,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-18T07:01:32.432Z",
+                  "startTime": "2026-11-27T08:22:28.158Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -582,7 +662,7 @@
           ],
           "id": "a8475ef9564cfbc88065-4924a094870db2e1141f",
           "file": "gameplay.spec.ts",
-          "line": 462,
+          "line": 499,
           "column": 1
         }
       ]
@@ -590,9 +670,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-18T07:01:12.116Z",
-    "duration": 24904.989,
-    "expected": 15,
+    "startTime": "2026-11-27T08:22:06.699Z",
+    "duration": 26004.843,
+    "expected": 17,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

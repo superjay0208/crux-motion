@@ -50,6 +50,9 @@ export type Calibration = {
   armGain?: number;
   orientations?: Partial<Record<"down" | "side", number[]>>;
 };
+// Normalized full-frame wrist bounds, also used to draw the return guide.
+export const returnGuide = { left: 0.04, right: 0.96, top: 0.06, bottom: 0.96 };
+
 export class Camera {
   mapper = new ReachMapper();
   comfort = new ComfortFrame();
@@ -186,15 +189,15 @@ export class Camera {
     this.provider = provider;
     this.onStatus("Opening your camera…");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
+      const video = {
           width: { ideal: 1280 },
-          height: { ideal: 720 },
+          height: { ideal: 960 },
+          // Prefer an uncropped camera mode where the browser offers one.
+          resizeMode: { ideal: "none" },
           frameRate: { ideal: 30 },
           ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
-        },
-      });
+      };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
       if (epoch !== this.epoch) {
         stream.getTracks().forEach((t) => t.stop());
         return;
@@ -618,17 +621,12 @@ export class Camera {
         this.frameEdge[side] = false;
       }
       // A larger return zone provides hysteresis: do not repeatedly resume at
-      // the same boundary that paused the climb. Whole fingers must fit too.
+      // the same boundary that paused the climb. Grip readiness is checked separately.
       this.resetSafe[side] =
         !!wrist &&
         quality &&
-        wrist.x > 0.08 &&
-        wrist.x < 0.92 &&
-        wrist.y > 0.12 &&
-        wrist.y < 0.93 &&
-        !d?.points.some(
-          (p) => p.x < 0.015 || p.x > 0.985 || p.y < 0.015 || p.y > 0.985,
-        );
+        wrist.x >= returnGuide.left && wrist.x <= returnGuide.right &&
+        wrist.y >= returnGuide.top && wrist.y <= returnGuide.bottom;
       this.recognition[side] = {
         candidate: found.grip,
         score: found.score,

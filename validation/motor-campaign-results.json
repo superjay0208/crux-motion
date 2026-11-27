@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T07:00:11.524Z",
+  "generatedAt": "2026-11-27T08:21:31.869Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -12,6 +12,7 @@
       "catches": 5,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -34,6 +35,7 @@
       "catches": 7,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -56,6 +58,7 @@
       "catches": 5,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -78,6 +81,7 @@
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -97,18 +101,19 @@
       "name": "Pendulum Traverse",
       "pass": true,
       "freshReplay": true,
-      "ticks": 343,
-      "seconds": 2.858333333333326,
+      "ticks": 442,
+      "seconds": 3.683333333333323,
       "catches": 6,
       "crossed": true,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9662886227361731,
-        "right": 0.962431171758993
+        "left": 0.953172865890265,
+        "right": 0.962040996886608
       },
-      "overallReserve": 0.934026366850776,
+      "overallReserve": 0.9153848464251413,
       "config": {
         "controller": "motors"
       },
@@ -119,19 +124,23 @@
       "name": "Cross-Body",
       "pass": true,
       "freshReplay": true,
-      "ticks": 328,
-      "seconds": 2.7333333333333263,
+      "ticks": 574,
+      "seconds": 4.783333333333361,
       "catches": 5,
-      "crossed": false,
+      "crossed": true,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9634052731665305,
-        "right": 0.9630928319740165
+        "left": 0.9491288141856499,
+        "right": 0.940531773981418
       },
-      "overallReserve": 0.9399247325403137,
+      "overallReserve": 0.9107050648256773,
       "config": {
+        "y": 0.35,
+        "offset": 0.8,
+        "settle": 0,
         "controller": "motors"
       },
       "controller": "motors"
@@ -141,18 +150,19 @@
       "name": "Launchpad",
       "pass": true,
       "freshReplay": true,
-      "ticks": 380,
-      "seconds": 3.166666666666658,
+      "ticks": 392,
+      "seconds": 3.2666666666666577,
       "catches": 4,
       "crossed": false,
       "flew": true,
-      "longestFlight": 0.12499999999999999,
+      "landedRouteDyno": true,
+      "longestFlight": 0.15,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9617176237566792,
-        "right": 0.9601521150193916
+        "left": 0.9614252105605411,
+        "right": 0.9593279958003247
       },
-      "overallReserve": 0.9480623506323674,
+      "overallReserve": 0.9454549702669098,
       "config": {
         "controller": "motors"
       },
@@ -163,18 +173,19 @@
       "name": "Under the Roof",
       "pass": true,
       "freshReplay": true,
-      "ticks": 835,
-      "seconds": 6.958333333333469,
+      "ticks": 1034,
+      "seconds": 8.616666666666818,
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": true,
       "remainingReserve": {
-        "left": 0.9164641189796208,
-        "right": 0.9345511157423435
+        "left": 0.9197832412982697,
+        "right": 0.9089217883909224
       },
-      "overallReserve": 0.863307498541081,
+      "overallReserve": 0.8486653240454035,
       "config": {
         "controller": "motors"
       },
@@ -190,6 +201,7 @@
       "catches": 7,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
@@ -207,18 +219,19 @@
       "name": "Ricochet",
       "pass": true,
       "freshReplay": true,
-      "ticks": 531,
-      "seconds": 4.42500000000001,
+      "ticks": 535,
+      "seconds": 4.458333333333345,
       "catches": 7,
       "crossed": false,
       "flew": true,
-      "longestFlight": 0.12499999999999999,
+      "landedRouteDyno": true,
+      "longestFlight": 0.13333333333333333,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9454278431818136,
-        "right": 0.9451457245533487
+        "left": 0.951496079086631,
+        "right": 0.9438064928150077
       },
-      "overallReserve": 0.9041957567631761,
+      "overallReserve": 0.9054634813998763,
       "config": {
         "controller": "motors"
       },
@@ -229,18 +242,19 @@
       "name": "Vice Grip",
       "pass": true,
       "freshReplay": true,
-      "ticks": 362,
-      "seconds": 3.0166666666666586,
+      "ticks": 386,
+      "seconds": 3.216666666666658,
       "catches": 6,
       "crossed": false,
       "flew": false,
+      "landedRouteDyno": false,
       "longestFlight": 0,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9480236130903305,
-        "right": 0.948474829924072
+        "left": 0.945498707659686,
+        "right": 0.9418086652264687
       },
-      "overallReserve": 0.9356131649762636,
+      "overallReserve": 0.932401717076546,
       "config": {
         "controller": "motors"
       },
@@ -251,18 +265,19 @@
       "name": "The King Line",
       "pass": true,
       "freshReplay": true,
-      "ticks": 1226,
-      "seconds": 10.216666666666727,
-      "catches": 9,
+      "ticks": 1273,
+      "seconds": 10.608333333333372,
+      "catches": 10,
       "crossed": false,
       "flew": true,
-      "longestFlight": 0.12499999999999999,
+      "landedRouteDyno": true,
+      "longestFlight": 0.14166666666666666,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.8108478136557203,
-        "right": 0.8736828944222166
+        "left": 0.8402572183018223,
+        "right": 0.8510061171880986
       },
-      "overallReserve": 0.8381586159800425,
+      "overallReserve": 0.8264669857168974,
       "config": {
         "controller": "motors"
       },
