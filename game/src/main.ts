@@ -56,7 +56,7 @@ const app = document.querySelector<HTMLDivElement>("#app")!;
 app.innerHTML = `<header class="masthead"><a class="wordmark" href="#" aria-label="Crux Motion home"><span class="mark">▲</span> CRUX<span class="wordmark-motion">MOTION</span></a><button class="text-button" id="about-button">How to climb <span>↗</span></button></header>
 <main class="shell"><section class="intro" id="intro"><h1>Boulder <em>atlas.</em></h1><p class="intro-copy">Climb with your hands. Trace a line through the canyon, sea caves and high granite.</p><div class="launch-actions"><button class="primary" id="camera-start">Climb with webcam <span>↗</span></button><button class="secondary" id="practice-start">Practice with mouse &amp; keys <span>→</span></button></div><p class="privacy-note">Camera tracking runs on your device.</p><div class="front-boulder-section" id="front-boulder-section"><div class="front-boulder-header"><span>CHOOSE A BOULDER</span><span id="intro-cleared-count">0 / 12 SENT</span></div><div class="front-boulder-grid" id="front-boulder-grid"></div></div></section>
 <section class="wall-wrap"><div class="wall-top"><span id="wall-label">01 / WARMUP BUCKETS</span><span id="wall-top-right">120 HZ PHYSICS · MATCH TOP</span></div><canvas id="wall" aria-label="Physical climbing wall and climber"></canvas><div class="wall-caption" id="wall-caption"><span class="tiny-tag">01 / WARMUP BUCKETS</span><span>B1 · Jugs</span></div><div class="game-overlay hidden" id="game-overlay"></div><div class="wall-legend"><span><i style="background:#2fb370"></i> JUG</span><span><i style="background:#eb9c28"></i> CRIMP</span><span><i style="background:#e55938"></i> PINCH</span><span><i style="background:#f5ede0"></i> TOP (MATCH)</span><span>↥ UNDERCLING</span></div></section>
-<aside class="play-panel hidden" id="play-panel"><div class="eyebrow" id="session-mode">PRACTICE SESSION</div><h2 id="route-name">Warmup Buckets</h2><p class="panel-subtitle" id="route-subtitle"></p><div class="route-progress"><span id="progress-label">Match TOP to send · 0/3 holds</span><span id="clock">00:00</span><div class="progress-track"><i id="progress-fill"></i></div></div><div class="stamina-panel" id="stamina-panel"><div class="stamina-header"><span>STAMINA &amp; PUMP</span><strong id="stamina-state">FRESH · 100%</strong></div><div class="stamina-bar" id="core-stamina-bar"><i class="stamina-fill" id="core-stamina-fill" style="width:100%"></i></div><div class="stamina-limbs"><div class="stamina-limb"><span>L FOREARM <b id="left-pump-pct">100%</b></span><div class="meter"><i id="stamina-left-fill" style="width:100%"></i></div></div><div class="stamina-limb"><span>R FOREARM <b id="right-pump-pct">100%</b></span><div class="meter"><i id="stamina-right-fill" style="width:100%"></i></div></div></div></div><div class="coach-card"><span class="eyebrow">ROUTE BETA</span><p id="hint"></p></div><div class="hand-cards"><button class="hand-card selected" data-hand="left"><span>LEFT HAND <b>L</b></span><strong id="left-grip">${gripNames.jug}</strong><div class="meter"><i id="left-reserve"></i></div><small id="left-contact">Holding</small></button><button class="hand-card" data-hand="right"><span>RIGHT HAND <b>R</b></span><strong id="right-grip">${gripNames.jug}</strong><div class="meter"><i id="right-reserve"></i></div><small id="right-contact">Holding</small></button></div><div class="gesture-bars hidden" id="gesture-bars" aria-label="Live 4-class gesture confidence"><div class="gesture-bar" data-gesture-class="jug"><span class="gesture-bar-head"><b>JUG</b><em id="score-jug">0%</em></span><div class="bar-track"><i id="bar-jug" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="crimp"><span class="gesture-bar-head"><b>CRIMP</b><em id="score-crimp">0%</em></span><div class="bar-track"><i id="bar-crimp" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="pinch"><span class="gesture-bar-head"><b>PINCH</b><em id="score-pinch">0%</em></span><div class="bar-track"><i id="bar-pinch" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="release"><span class="gesture-bar-head"><b>OPEN</b><em id="score-release">0%</em></span><div class="bar-track"><i id="bar-release" style="width:0%"></i></div></div></div><div class="grip-selector" id="grip-selector"><label>GRIP SHAPE <span>1–3</span></label>${(["jug", "crimp", "pinch"] as Grip[]).map((g, i) => `<button data-grip="${g}" class="grip-option ${i === 0 ? "active" : ""}" title="${i + 1}: ${gripNames[g]}"><span class="grip-symbol">${["✊", "⌐", "⊂"][i]}</span>${gripNames[g]}</button>`).join("")}</div><button class="release-button" id="release-hand">Release selected hand <span>Q / E</span></button><button class="dual-release-button" id="release-both">Release both hands (Dyno) <span>· V</span></button><div class="camera-preview hidden" id="camera-preview"></div><p class="camera-status" id="camera-status"></p><div class="session-tools"><button id="calibrate-button">Calibrate</button><button id="lab-button">Grip lab ↗</button><button id="settings-button" aria-label="Open settings">⚙</button></div><div class="controls-note" id="controls-note">Drag a wrist to reach. W / Space pulls; S / Shift extends.<br>Q / E releases L / R · V dynos · 1–3 picks grip.</div><div class="panel-bottom"><button class="icon-button" id="prev-route" aria-label="Previous boulder" title="Previous boulder">‹</button><button class="icon-button" id="retry" aria-label="Retry route">↻</button><button class="icon-button" id="pause" aria-label="Pause or resume">Ⅱ</button><button class="secondary compact" id="routes-button">All routes <span>↗</span></button><button class="icon-button" id="next-route" aria-label="Next boulder" title="Next boulder">›</button></div></aside></main>
+<aside class="play-panel hidden" id="play-panel"><div class="eyebrow" id="session-mode">PRACTICE SESSION</div><h2 id="route-name">Warmup Buckets</h2><p class="panel-subtitle" id="route-subtitle"></p><div class="route-progress"><span id="progress-label">Match TOP to send · 0/3 holds</span><span id="clock">00:00</span><div class="progress-track"><i id="progress-fill"></i></div></div><div class="stamina-panel" id="stamina-panel"><div class="stamina-header"><span>STAMINA &amp; PUMP</span><strong id="stamina-state">FRESH · 100%</strong></div><div class="stamina-bar" id="core-stamina-bar"><i class="stamina-fill" id="core-stamina-fill" style="width:100%"></i></div><div class="stamina-limbs"><div class="stamina-limb"><span>L FOREARM <b id="left-pump-pct">100%</b></span><div class="meter"><i id="stamina-left-fill" style="width:100%"></i></div></div><div class="stamina-limb"><span>R FOREARM <b id="right-pump-pct">100%</b></span><div class="meter"><i id="stamina-right-fill" style="width:100%"></i></div></div></div></div><div class="coach-card"><span class="eyebrow">ROUTE BETA</span><p id="hint"></p></div><div class="hand-cards"><button class="hand-card selected" data-hand="left"><span>LEFT HAND <b>L</b></span><strong id="left-grip">${gripNames.jug}</strong><div class="meter"><i id="left-reserve"></i></div><small id="left-contact">Holding</small></button><button class="hand-card" data-hand="right"><span>RIGHT HAND <b>R</b></span><strong id="right-grip">${gripNames.jug}</strong><div class="meter"><i id="right-reserve"></i></div><small id="right-contact">Holding</small></button></div><div class="gesture-bars hidden" id="gesture-bars" aria-label="Live 4-class gesture confidence"><div class="gesture-bar" data-gesture-class="jug"><span class="gesture-bar-head"><b>JUG</b><em id="score-jug">0%</em></span><div class="bar-track"><i id="bar-jug" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="crimp"><span class="gesture-bar-head"><b>CRIMP</b><em id="score-crimp">0%</em></span><div class="bar-track"><i id="bar-crimp" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="pinch"><span class="gesture-bar-head"><b>PINCH</b><em id="score-pinch">0%</em></span><div class="bar-track"><i id="bar-pinch" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="release"><span class="gesture-bar-head"><b>OPEN</b><em id="score-release">0%</em></span><div class="bar-track"><i id="bar-release" style="width:0%"></i></div></div></div><div class="grip-selector" id="grip-selector"><label>GRIP SHAPE <span>1–3</span></label>${(["jug", "crimp", "pinch"] as Grip[]).map((g, i) => `<button data-grip="${g}" class="grip-option ${i === 0 ? "active" : ""}" title="${i + 1}: ${gripNames[g]}"><span class="grip-symbol" aria-hidden="true"></span>${gripNames[g]}</button>`).join("")}</div><button class="release-button" id="release-hand">Release selected hand <span>Q / E</span></button><button class="dual-release-button" id="release-both">Release both hands (Dyno) <span>· V</span></button><div class="camera-preview hidden" id="camera-preview"></div><p class="camera-status" id="camera-status"></p><div class="session-tools"><button id="calibrate-button">Calibrate</button><button id="lab-button">Grip lab ↗</button><button id="settings-button" aria-label="Open settings">⚙</button></div><div class="controls-note" id="controls-note">Drag a wrist to reach. W / Space pulls; S / Shift extends.<br>Q / E releases L / R · V dynos · 1–3 picks grip.</div><div class="panel-bottom"><button class="icon-button" id="prev-route" aria-label="Previous boulder" title="Previous boulder">‹</button><button class="icon-button" id="retry" aria-label="Retry route">↻</button><button class="icon-button" id="pause" aria-label="Pause or resume">Ⅱ</button><button class="secondary compact" id="routes-button">All routes <span>↗</span></button><button class="icon-button" id="next-route" aria-label="Next boulder" title="Next boulder">›</button></div></aside></main>
 <dialog id="modal"><button class="modal-close" id="modal-close" aria-label="Close dialog">×</button><div id="modal-content"></div></dialog>`;
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -222,67 +222,9 @@ type Save = {
   muted: boolean;
   reduced: boolean;
   assisted?: boolean;
-  ghost?: boolean;
   practiceAnchors?: boolean;
   dynoSlowMo?: boolean;
 };
-type GhostFrame = {
-  t: number;
-  torso: { x: number; y: number };
-  angle: number;
-  left: { x: number; y: number };
-  right: { x: number; y: number };
-  legs: { x: number; y: number };
-};
-let ghostRun: GhostFrame[] = [];
-let bestGhost: GhostFrame[] | null = null;
-let lastGhostTick = -8;
-const round3 = (n: number) => Math.round(n * 1000) / 1000;
-function loadGhost(routeId: string): GhostFrame[] | null {
-  try {
-    const raw = JSON.parse(
-      localStorage.getItem(`crux-motion:ghost:${routeId}`) || "null",
-    );
-    if (Array.isArray(raw) && raw.length >= 2 && typeof raw[0]?.t === "number")
-      return raw as GhostFrame[];
-  } catch {}
-  return null;
-}
-function saveGhost(routeId: string, trace: GhostFrame[]) {
-  if (trace.length < 2) return;
-  try {
-    localStorage.setItem(
-      `crux-motion:ghost:${routeId}`,
-      JSON.stringify(trace.slice(0, 240)),
-    );
-  } catch {}
-}
-function interpolateGhost(
-  trace: GhostFrame[],
-  time: number,
-): NonNullable<Renderer["ghost"]> | null {
-  if (!trace.length) return null;
-  const end = trace[trace.length - 1];
-  if (time > end.t + 0.45) return null;
-  if (time <= trace[0].t) return trace[0];
-  if (time >= end.t) return end;
-  let hi = 1;
-  while (hi < trace.length - 1 && trace[hi].t < time) hi++;
-  const a = trace[hi - 1],
-    b = trace[hi],
-    span = Math.max(1e-4, b.t - a.t),
-    u = clamp((time - a.t) / span, 0, 1),
-    lerpV = (p: { x: number; y: number }, q: { x: number; y: number }) =>
-      v(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u),
-    da = Math.atan2(Math.sin(b.angle - a.angle), Math.cos(b.angle - a.angle));
-  return {
-    torso: lerpV(a.torso, b.torso),
-    angle: a.angle + da * u,
-    left: lerpV(a.left, b.left),
-    right: lerpV(a.right, b.right),
-    legs: lerpV(a.legs, b.legs),
-  };
-}
 let save: Save = {
   version: 1,
   cleared: [],
@@ -290,7 +232,6 @@ let save: Save = {
   muted: false,
   reduced: renderer.reduced,
   assisted: false,
-  ghost: true,
   practiceAnchors: false,
   dynoSlowMo: true,
 };
@@ -411,7 +352,6 @@ function setIntroStaticPose(routeIdx: number) {
   sim.start();
   lastSeen = 0;
   lastState = "";
-  renderer.ghost = null;
   renderer.reset();
   resetDynoFocusState();
   accumulator = 0;
@@ -452,7 +392,6 @@ async function playIntroRouteByIndex(routeIdx: number, gen: number) {
     sim.start();
     lastSeen = 0;
     lastState = "";
-    renderer.ghost = null;
     renderer.reset();
     resetDynoFocusState();
     accumulator = 0;
@@ -516,10 +455,6 @@ function loadRoute(i: number) {
   lastSeen = lastCheckpoint = seenVisited = 0;
   lastState = "";
   lastDynoReady = false;
-  ghostRun = [];
-  lastGhostTick = -8;
-  bestGhost = loadGhost(routeRecordId(routes[i]));
-  renderer.ghost = null;
   renderer.reset();
   resetDynoFocusState();
   audio.reset();
@@ -1556,7 +1491,6 @@ function playReplay(recorded: Replay) {
   replayIndex = 0;
   lastSeen = 0;
   lastState = "";
-  renderer.ghost = null;
   renderer.reset();
   resetDynoFocusState();
   audio.reset();
@@ -1566,7 +1500,7 @@ function playReplay(recorded: Replay) {
 }
 function settings() {
   showModal(
-    `<div class="eyebrow">MAKE IT YOURS</div><h2>A comfortable reach.</h2><div class="setting-row"><span>Sound effects</span><button id="sound-toggle">${save.muted ? "Off" : "On"}</button></div><div class="setting-row"><span>Reduced decorative motion</span><button id="motion-toggle">${save.reduced ? "On" : "Off"}</button></div><div class="setting-row"><span>Assisted climb (aim + grip forgiveness)</span><button id="assisted-toggle">${save.assisted ? "On" : "Off"}</button></div><div class="setting-row"><span>Personal best ghost</span><button id="ghost-toggle">${save.ghost !== false ? "On" : "Off"}</button></div><div class="setting-row"><span>Dyno focus slow-mo</span><button id="dyno-slowmo-toggle">${save.dynoSlowMo !== false ? "On" : "Off"}</button></div><div class="setting-row"><label for="practice-physics">Practice physics</label><select id="practice-physics"><option value="motors">Joint motors · classic</option><option value="anchors">Hand anchors · swing</option></select></div><div class="setting-row"><label for="provider">Camera provider</label><select id="provider"><option value="paired">Pose + hands</option><option value="holistic">Holistic</option></select></div><div class="setting-row"><label for="device">Camera</label><select id="device"><option value="">System default</option></select></div><button class="secondary" id="restart-camera">Apply camera settings ↗</button><button class="secondary" id="practice-mode">Practice controls →</button><button class="secondary" id="download-replay">Save semantic replay ↓</button><p class="fine-print">Camera processing stays local. GPU acceleration falls back to CPU when unavailable. Replays contain controls, never camera video. Changing climbing controls restarts the route.</p>`,
+    `<div class="eyebrow">MAKE IT YOURS</div><h2>A comfortable reach.</h2><div class="setting-row"><span>Sound effects</span><button id="sound-toggle">${save.muted ? "Off" : "On"}</button></div><div class="setting-row"><span>Reduced decorative motion</span><button id="motion-toggle">${save.reduced ? "On" : "Off"}</button></div><div class="setting-row"><span>Assisted climb (aim + grip forgiveness)</span><button id="assisted-toggle">${save.assisted ? "On" : "Off"}</button></div><div class="setting-row"><span>Dyno focus slow-mo</span><button id="dyno-slowmo-toggle">${save.dynoSlowMo !== false ? "On" : "Off"}</button></div><div class="setting-row"><label for="practice-physics">Practice physics</label><select id="practice-physics"><option value="motors">Joint motors · classic</option><option value="anchors">Hand anchors · swing</option></select></div><div class="setting-row"><label for="provider">Camera provider</label><select id="provider"><option value="paired">Pose + hands</option><option value="holistic">Holistic</option></select></div><div class="setting-row"><label for="device">Camera</label><select id="device"><option value="">System default</option></select></div><button class="secondary" id="restart-camera">Apply camera settings ↗</button><button class="secondary" id="practice-mode">Practice controls →</button><button class="secondary" id="download-replay">Save semantic replay ↓</button><p class="fine-print">Camera processing stays local. GPU acceleration falls back to CPU when unavailable. Replays contain controls, never camera video. Changing climbing controls restarts the route.</p>`,
   );
   const practicePhysics = el<HTMLSelectElement>("practice-physics");
   practicePhysics.value = save.practiceAnchors ? "anchors" : "motors";
@@ -1586,12 +1520,7 @@ function settings() {
     el("assisted-toggle").textContent = save.assisted ? "On" : "Off";
     updateLabels();
   };
-  el("ghost-toggle").onclick = () => {
-    save.ghost = save.ghost === false ? true : false;
-    if (!save.ghost) renderer.ghost = null;
-    persist();
-    el("ghost-toggle").textContent = save.ghost !== false ? "On" : "Off";
-  };
+
   el("dyno-slowmo-toggle").onclick = () => {
     save.dynoSlowMo = save.dynoSlowMo === false ? true : false;
     if (save.dynoSlowMo === false) {
@@ -2082,7 +2011,6 @@ function startReview() {
   replayIndex = 0;
   lastSeen = 0;
   hitStopRemaining = 0;
-  renderer.ghost = null;
   renderer.reset();
   resetDynoFocusState();
   audio.reset();
@@ -2117,25 +2045,10 @@ function checkpoint() {
     : "CHECKPOINT PRACTICE";
   inputs = structuredClone(copy.input);
   hitStopRemaining = 0;
-  renderer.ghost = null;
   renderer.reset();
   resetDynoFocusState();
   audio.reset();
   lastState = "";
-}
-function recordGhostKeyframe() {
-  const tp = sim.rig.torso.getPosition(),
-    lp = sim.rig.legs.getWorldPoint(v(0, -0.34)),
-    lh = sim.rig.hand("left"),
-    rh = sim.rig.hand("right");
-  ghostRun.push({
-    t: round3(sim.time),
-    torso: { x: round3(tp.x), y: round3(tp.y) },
-    angle: round3(sim.rig.torso.getAngle()),
-    left: { x: round3(lh.x), y: round3(lh.y) },
-    right: { x: round3(rh.x), y: round3(rh.y) },
-    legs: { x: round3(lp.x), y: round3(lp.y) },
-  });
 }
 function overlay() {
   const out = el("game-overlay");
@@ -2156,15 +2069,6 @@ function overlay() {
       save.best[key] = Math.min(prevBest || Infinity, sim.time);
       persist();
       renderFrontBoulderGrid();
-      if (
-        !checkpointPractice &&
-        (prevBest === undefined || sim.time <= prevBest)
-      ) {
-        if (!ghostRun.length || ghostRun[ghostRun.length - 1].t < sim.time)
-          recordGhostKeyframe();
-        bestGhost = ghostRun.slice(0, 240);
-        saveGhost(routeRecordId(sim.route), bestGhost);
-      }
     }
     out.innerHTML = `<div class="overlay-card"><span class="eyebrow">${isReview ? "BETA REVIEW" : sim.state === "finished" ? `${sim.route.difficulty} · PROBLEM SENT!` : "OFF THE WALL"}</span><h2>${sim.state === "finished" ? "Top matched." : "Back on the mat."}</h2><p>${sim.state === "finished" ? `${sim.catchCount} catches · ${sim.time.toFixed(1)} seconds${sim.longestFlight >= 0.08 ? ` · ${sim.longestFlight.toFixed(2)}s flight` : ""}${sim.apexCatchCount ? ` · ${sim.apexCatchCount} apex` : ""}` : sim.lastCause || "Shake out your hands, read the holds, and commit to the pull."}${isReview ? " · Review does not change your progress." : ""}</p><button class="primary" id="result-main">${isReview ? "Back to your climb" : sim.state === "finished" && index < 11 ? "Next boulder →" : "Try again ↻"}</button><div class="result-links"><button id="review">Review attempt</button>${lastCheckpoint && !isReview ? '<button id="checkpoint">Practice last catch</button>' : ""}<button id="save-replay">Save replay</button></div></div>`;
     el("result-main").onclick = () =>
@@ -2443,7 +2347,6 @@ function hud() {
   }
 }
 let wasSwaying = false;
-let ghostStride = 8;
 const approachScalar = (cur: number, goal: number, maxStep: number) =>
   cur + clamp(goal - cur, -maxStep, maxStep);
 function nearAirborneCatchHold(): boolean {
@@ -2633,18 +2536,6 @@ function frame(t: number) {
           review = false;
         }
       }
-      if (
-        sim.tick === 0 &&
-        ghostRun.length === 0 &&
-        sim.state === "playing" &&
-        mode !== "intro" &&
-        !isReview &&
-        !lab
-      ) {
-        ghostStride = 8;
-        recordGhostKeyframe();
-        lastGhostTick = 0;
-      }
       if (sim.contacts.left) recentHeldHolds.left = sim.contacts.left.hold.id;
       if (sim.contacts.right)
         recentHeldHolds.right = sim.contacts.right.hold.id;
@@ -2704,24 +2595,6 @@ function frame(t: number) {
         }
       }
       prevDynoReadyForFocus = sim.dynoReady;
-      if (
-        sim.state === "playing" &&
-        mode !== "intro" &&
-        !isReview &&
-        !lab &&
-        sim.tick - lastGhostTick >= ghostStride
-      ) {
-        if (ghostRun.length >= 240) {
-          ghostRun = ghostRun.filter(
-            (_, idx) => idx % 2 === 0 || idx === ghostRun.length - 1,
-          );
-          ghostStride *= 2;
-        }
-        if (ghostRun.length < 240) {
-          recordGhostKeyframe();
-          lastGhostTick = sim.tick;
-        }
-      }
       accumulator -= sim.dt;
     }
   }
@@ -2789,16 +2662,6 @@ function frame(t: number) {
       }
     audio.play(sim.events);
   }
-  renderer.ghost =
-    save.ghost !== false &&
-    !save.reduced &&
-    mode !== "intro" &&
-    !isReview &&
-    !lab &&
-    sim.state === "playing" &&
-    bestGhost
-      ? interpolateGhost(bestGhost, sim.time)
-      : null;
   renderer.render(sim, selected, mode !== "intro", dt);
   if (testRecorder.active) {
     const elapsed = (t - testRecorder.started) / 1000;

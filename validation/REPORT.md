@@ -2,16 +2,16 @@
 
 ## Boulder atlas release
 
-The local release was packaged at `2026-11-27T08:20:58.341Z` with source hash `3435f687d1f99c52dfdc144bbd2a66fb7936c50f9a16e19f1ec3c19f79ecccac`. The Pages workflow rebuilds from the pushed commit on Linux.
+The local release was packaged at `2026-11-28T04:27:34.982Z` with source hash `f9dd4a196b0cbe781ac92fd8c287a176e540bac376ff1f5e5dc41c85e7c3cea1`. The Pages workflow rebuilds from the pushed commit on Linux.
 
 | Check | Result |
 | --- | --- |
-| Unit and physics | All 129 passed, including three attempts that matched TOP after skipping the required dyno and a Ricochet launch from the wrong hold pair. [Unit results](unit-results.json) |
-| Campaign | Both controllers cleared all 12 boulders and reproduced every run in a fresh simulation. The three dyno routes earned their marked transfer in each controller. [Hand anchors](campaign-results.json) · [Joint motors](motor-campaign-results.json) |
-| Browser | All 17 Edge checks passed. The mobile atlas opens all three sectors with reduced motion and the route selected in the atlas opens in Practice. On a 1280 × 720 viewport the camera panel measured 446 × 274 pixels by default and 587 × 389 when enlarged. Both the video and the tracking overlay retained the full image. On a 390 × 844 viewport a generated 4:3 feed fit below the wall. [Browser results](web-results.json) |
+| Unit and physics | All 131 passed, including three attempts that matched TOP after skipping the required dyno and a Ricochet launch from the wrong hold pair. [Unit results](unit-results.json) |
+| Campaign | Both controllers cleared all 12 boulders and reproduced every run in a fresh simulation. The four dyno routes earned their marked transfer in each controller. [Hand anchors](campaign-results.json) · [Joint motors](motor-campaign-results.json) |
+| Browser | All 17 Edge checks passed. The mobile atlas opens all three sectors with reduced motion and the route selected in the atlas opens in Practice. On a 1280 × 720 viewport the camera panel measured 432 × 274 pixels by default and 573 × 389 when enlarged. Both the video and the tracking overlay retained the full image. On a 390 × 844 viewport a generated 4:3 feed fit below the wall. [Browser results](web-results.json) |
 | Framing on previous recordings | Across six recordings, 1,829 distinct active-play frames contained two detected hands. Both hands passed the previous geometric return check in 1,571 frames (85.9%). The new wrist guide accepted 1,740 (95.1%). This count excludes frames with missing hands and measures geometry only. Grip recognition, tracking quality, and a steady return are separate checks. |
 
-Launchpad teaches the vertical dyno. Ricochet adds lateral swing. The King Line asks for a dyno from REST before its upper crimps. A valid transfer starts with both hands on the marked launch holds and lands the first airborne catch on the marked target. Cross-Body requires crossing your arms while hanging and Under the Roof requires the palm-up SCOOP. The first four routes still introduce the basic grips and reaches. A fresh human webcam climb on this build is pending.
+Launchpad teaches the vertical dyno. Ricochet requires rightward release momentum across 0.91 metres. Vice Grip reverses the launch direction across 0.78 metres and adds a sidepull finish. Reversing the required direction on each recorded solve denied the clear. The King Line asks for a dyno from REST before its upper crimps. A valid transfer starts with both hands on the marked launch holds and lands the first airborne catch on the marked target. Cross-Body requires crossing your arms while hanging and Under the Roof requires the palm-up SCOOP. The first four routes still introduce the basic grips and reaches. A fresh human webcam climb on this build is pending.
 
 ## November 17 published build and historical measurements
 

@@ -16,6 +16,25 @@ describe("marked dyno routes", () => {
       expect(qualified.state).toBe("finished");
     });
   }
+  for (const i of [9, 10]) {
+    it(`${routes[i].name} requires momentum toward the landing`, () => {
+      const live = pilot(i, {controller: "anchors"});
+      expect(live.state).toBe("finished");
+      const replay = live.replay();
+      const reversed = structuredClone(routes[i]);
+      reversed.dyno!.lateral = reversed.dyno!.lateral === 1 ? -1 : 1;
+      const sim = new Simulation(reversed, "review", "anchors");
+      sim.start();
+      let frame = 0;
+      while (sim.tick < replay.duration && sim.state === "playing") {
+        if (replay.frames[frame]?.tick === sim.tick) sim.setInput(replay.frames[frame++].input);
+        sim.step();
+      }
+      expect(sim.flew).toBe(true);
+      expect(sim.landedRouteDyno).toBe(false);
+      expect(sim.state).toBe("playing");
+    });
+  }
   it("a good dyno from a different launch cannot qualify the marked transfer", () => {
     const replay = pilot(9, {controller: "anchors"}).replay();
     const route = structuredClone(routes[9]);

@@ -2432,3 +2432,48 @@ body:not(.playing) .wall-legend { display: none; }
   .front-boulder-grid .boulder-card-top { min-height: 31px; }
   .card-topo { width: 39px; height: 33px; }
 }
+
+/* Ink, paper and mineral pigments used by the expedition prints. */
+body.playing, dialog {
+  --bg: #eee5ce; --card: #e6dcc2; --card-hi: #f9efd8;
+  --chalk: #292e2c; --copy: #45493e; --muted: #625e50;
+  --line: #b8ae94; --line-strong: #9a927a;
+  --ochre: #93472e; --ochre-hi: #83402e; --emerald-hi: #356447;
+  --vermilion-hi: #973a31; --mint: #566e47;
+  color: var(--chalk); background: var(--bg);
+}
+.playing .masthead { border-bottom-color: #998f78; }
+.playing .wall-wrap { border-radius: 2px; border-color: #575649; box-shadow: none; }
+.playing .play-panel { border-left: 1px solid #aaa18a; padding-left: clamp(8px,1vw,16px); }
+.playing .play-panel h2 { color: #313b33; letter-spacing: .025em; }
+.playing .wall-top span, .playing .wall-legend {
+  border: 0; border-radius: 1px; color: #f5e8ca; background: #282832db;
+}
+.playing .wall-top span:last-child { color: #f0d5ab; }
+.playing .wall-legend i { border-radius: 0; transform: skewX(-14deg); }
+.playing :is(.coach-card,.stamina-panel,.hand-card,.motion-feedback,.grip-option,.panel-bottom button,.session-tools button,.dual-release-button,.text-button),
+dialog :is(.setting-row button,select,.topo-card,.secondary,.route-card) {
+  background: #e7ddc4; color: #333a32; box-shadow: none; border: 1px solid #a89f87; border-radius: 2px;
+}
+.playing .coach-card { border: 0; border-left: 3px solid #a55a3c; }
+.playing .hand-card.selected, .playing .grip-option.active, dialog .route-card.active { border-color: #955438; background: #fff2d5; }
+.playing .hand-card.strain-warn, .playing .stamina-panel.low { border-color: #994832; }
+.playing :is(.progress-track,.meter,.stamina-bar,.bar-track) { background: #ccc2a8; border-radius: 0; }
+.playing .progress-track i,.playing .stamina-fill { border-radius: 0; background: #697e52; }
+.playing .motion-feedback.dyno-ready, .playing .dual-release-button.dyno-ready { background: #f2d597; color: #523823; border-color: #96542e; }
+.playing .overlay-card, dialog {
+  border: 1px solid #877d65; border-radius: 2px; background: #efe4c9; color: #29332d;
+  box-shadow: 4px 5px 0 #392c3440;
+}
+.playing .overlay-card :is(h2,p), dialog :is(h2,p,label) { color: #343d34; }
+.playing .overlay-card .primary, dialog .primary { background: #39483b; color: #fff1d1; border-color: #39483b; box-shadow: none; }
+.playing .primary span, dialog .primary span { color: #ecc78a; }
+.playing .wall-top span,.playing .wall-legend { letter-spacing: .095em; }
+@media(max-width:700px){ .playing .play-panel { padding-left:0; border-left:0; } }
+
+.grip-symbol { display: inline-block; width: 24px; height: 15px; background: center / contain no-repeat; }
+[data-grip="jug"] .grip-symbol { background-image: url("./render/jug.webp"); }
+[data-grip="crimp"] .grip-symbol { background-image: url("./render/crimp.webp"); }
+[data-grip="pinch"] .grip-symbol { background-image: url("./render/pinch.webp"); }
+.playing .grip-option.active { box-shadow: inset 0 -2px #8c5138; }
+.playing .session-tools button { padding-inline: 5px; }

@@ -395,7 +395,7 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
   guards.assertClean();
 });
 
-test("settings modal toggles Assisted climb, Personal best ghost, and Practice Hand-Anchors with WASD swing/pull", async ({
+test("settings modal toggles Assisted climb, and Practice Hand-Anchors with WASD swing/pull", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -409,7 +409,7 @@ test("settings modal toggles Assisted climb, Personal best ghost, and Practice H
   await page.locator("#settings-button").click();
   await expect(page.locator("#modal")).toHaveAttribute("open", "");
   await expect(page.locator("#assisted-toggle")).toHaveText("Off");
-  await expect(page.locator("#ghost-toggle")).toHaveText("On");
+  await expect(page.locator("#ghost-toggle")).toHaveCount(0);
   await expect(page.locator("#practice-physics")).toHaveValue("motors");
 
   // Enable Assisted mode
@@ -417,12 +417,6 @@ test("settings modal toggles Assisted climb, Personal best ghost, and Practice H
   await expect(page.locator("#assisted-toggle")).toHaveText("On");
   expect(await page.evaluate(() => window.cruxMotion.assisted)).toBe(true);
   await expect(page.locator("#session-mode")).toContainText("ASSISTED");
-
-  // Toggle Personal best ghost Off -> On
-  await page.locator("#ghost-toggle").click();
-  await expect(page.locator("#ghost-toggle")).toHaveText("Off");
-  await page.locator("#ghost-toggle").click();
-  await expect(page.locator("#ghost-toggle")).toHaveText("On");
 
   // Toggle Dyno focus slow-mo On -> Off -> On
   await expect(page.locator("#dyno-slowmo-toggle")).toHaveText("On");

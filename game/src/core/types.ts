@@ -45,7 +45,7 @@ export type Route = {
   start: [string, string];
   goal: "none" | "cross" | "flight" | "undercling";
   /** Both launch holds (or the same match hold twice), followed by the first airborne catch. */
-  dyno?: { from: [string, string]; to: string };
+  dyno?: { from: [string, string]; to: string; lateral?: -1 | 1 };
   theme: string;
   fallY: number;
 };

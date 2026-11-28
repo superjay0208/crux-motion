@@ -10,31 +10,18 @@ import { v, add, sub, mul, clamp, dist, ik, type V } from "../core/math";
 import { FollowCamera } from "./FollowCamera";
 import { drawTopo, sectors } from "./Topo";
 
-const holdPalette: Record<
-  string,
-  { base: string; hi: string; lo: string; pocket: string; rim: string }
-> = {
-  jug: {
-    base: "#2fb370",
-    hi: "#5be09b",
-    lo: "#175c39",
-    pocket: "#0d3822",
-    rim: "#8ef5be",
-  },
-  crimp: {
-    base: "#eb9c28",
-    hi: "#ffd175",
-    lo: "#7c4b08",
-    pocket: "#4a2b04",
-    rim: "#ffe3a3",
-  },
-  pinch: {
-    base: "#e55938",
-    hi: "#ff987d",
-    lo: "#7a2210",
-    pocket: "#521509",
-    rim: "#ffb8a3",
-  },
+function sprite(url: URL) {
+  const image = new Image();
+  image.src = url.href;
+  return image;
+}
+const prints = {
+  jug: sprite(new URL("./jug.webp", import.meta.url)),
+  crimp: sprite(new URL("./crimp.webp", import.meta.url)),
+  pinch: sprite(new URL("./pinch.webp", import.meta.url)),
+  top: sprite(new URL("./top.webp", import.meta.url)),
+  limbs: sprite(new URL("./limbs.webp", import.meta.url)),
+  climber: sprite(new URL("./climber.webp", import.meta.url)),
 };
 
 const WRIST_TAPE: Record<Hand, string> = {
@@ -82,29 +69,6 @@ const WALL_VOLUMES: {
   },
 ];
 
-function lerpHex(a: [number, number, number], b: [number, number, number], t: number): string {
-  const u = clamp(t, 0, 1);
-  const r = Math.round(a[0] + (b[0] - a[0]) * u);
-  const g = Math.round(a[1] + (b[1] - a[1]) * u);
-  const bl = Math.round(a[2] + (b[2] - a[2]) * u);
-  return `rgb(${r},${g},${bl})`;
-}
-
-const STAMINA_EMERALD: [number, number, number] = [55, 196, 123]; // #37c47b
-const STAMINA_OCHRE: [number, number, number] = [240, 168, 48];   // #f0a830
-const STAMINA_VERMILION: [number, number, number] = [236, 78, 50]; // #ec4e32
-
-function staminaGaugeColor(val: number): string {
-  const vClamped = clamp(val, 0, 1);
-  if (vClamped >= 0.6) {
-    return lerpHex(STAMINA_OCHRE, STAMINA_EMERALD, (vClamped - 0.6) / 0.4);
-  }
-  if (vClamped >= 0.35) {
-    return lerpHex(STAMINA_VERMILION, STAMINA_OCHRE, (vClamped - 0.35) / 0.25);
-  }
-  return "#ec4e32";
-}
-
 export class Renderer {
   ctx: CanvasRenderingContext2D;
   w = 1;
@@ -114,7 +78,6 @@ export class Renderer {
   reduced =
     typeof matchMedia === "function" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches;
-  ghost: { torso: V; angle: number; left: V; right: V; legs?: V } | null = null;
   dynoFocus = 0;
   impactFrame: {
     timer: number;
@@ -324,7 +287,7 @@ export class Renderer {
     }
     drawTopo(ctx, s.route, p => this.toScreen(p), "rock");
 
-    // 5. Sculpted resin climbing holds
+    // 5. Printed stone holds
     for (const hold of s.route.holds) {
       this.hold(
         hold,
@@ -372,10 +335,9 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // 8. PB ghost, dyno ballistic preview, anatomical climber & diegetic stamina
-    if (this.ghost) this.drawGhost(this.ghost);
+    // 8. Dyno ballistic preview, anatomical climber & diegetic stamina
     this.drawDynoPreview(s, showIntent);
-    this.body(s, selected, showIntent, nextHold?.p);
+    this.body(s, selected, showIntent);
 
     if (!this.reduced && this.impactFrame && this.impactFrame.timer > 0) {
       this.drawImpactOverlay(this.impactFrame);
@@ -426,21 +388,14 @@ export class Renderer {
         const padX = item.emphasis ? 12 : 9,
           pillH = item.emphasis ? 22 : 20,
           tw = ctx.measureText(item.text).width + padX * 2;
-        if (item.emphasis) {
-          ctx.strokeStyle = item.accent + "55";
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.roundRect(-tw / 2 - 1.5, -pillH / 2 - 1.5, tw + 3, pillH + 3, 12);
-          ctx.stroke();
-        }
-        ctx.fillStyle = item.bg;
-        ctx.strokeStyle = item.accent;
-        ctx.lineWidth = item.emphasis ? 1.6 : 1.2;
+        ctx.fillStyle = item.emphasis ? "#ebdbb8" : "#303438";
         ctx.beginPath();
-        ctx.roundRect(-tw / 2, -pillH / 2, tw, pillH, pillH / 2);
+        ctx.moveTo(-tw/2, -pillH/2 + 2);
+        ctx.lineTo(tw/2, -pillH/2);
+        ctx.lineTo(tw/2 - 3, pillH/2 - 1);
+        ctx.lineTo(-tw/2 + 2, pillH/2);
         ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = item.color;
+        ctx.fillStyle = item.emphasis ? "#422e31" : "#f2e5c8";
         ctx.textAlign = "center";
         ctx.fillText(item.text, 0, 3.8);
         ctx.restore();
@@ -870,44 +825,22 @@ export class Renderer {
       ringColor = imp.kind === "apex" ? "#ffd175" : "#f4efe6";
 
     c.save();
-    const maxR = Math.max(this.w, this.h) * 0.75;
-    const vignette = c.createRadialGradient(
-      center.x,
-      center.y,
-      20,
-      center.x,
-      center.y,
-      maxR,
-    );
-    vignette.addColorStop(0, "rgba(18, 15, 12, 0)");
-    vignette.addColorStop(0.35, "rgba(18, 15, 12, 0.08)");
-    vignette.addColorStop(1, "rgba(12, 10, 8, 0.32)");
-    c.globalAlpha = fade;
-    c.fillStyle = vignette;
-    c.fillRect(-10, -10, this.w + 20, this.h + 20);
-
-    const rOuter = (0.14 + progress * 0.46) * this.scale,
-      rInner = (0.07 + progress * 0.27) * this.scale,
-      basePhase = imp.kind === "apex" ? 0.13 : 0.26;
-    c.globalAlpha = 0.35 + 0.65 * fade;
-    c.strokeStyle = ringColor;
-    c.lineWidth = imp.kind === "apex" ? 2.5 : 2;
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(center.x + rOuter, center.y);
-    c.arc(center.x, center.y, rOuter, 0, Math.PI * 2);
-    c.moveTo(center.x + rInner, center.y);
-    c.arc(center.x, center.y, rInner, 0, Math.PI * 2);
-    for (let i = 0; i < 12; i++) {
-      const ang = (i / 12) * Math.PI * 2 + basePhase,
-        cos = Math.cos(ang),
-        sin = Math.sin(ang),
-        r0 = rOuter * 0.78 + (i % 2) * 5,
-        r1 = rOuter * (i % 3 === 0 ? 1.52 : 1.3) + progress * 14;
-      c.moveTo(center.x + cos * r0, center.y + sin * r0);
-      c.lineTo(center.x + cos * r1, center.y + sin * r1);
+    // Broken splinters of chalk follow the impulse and clear the catch silhouette.
+    const axis = Math.atan2(-imp.dir.y, imp.dir.x) + Math.PI;
+    c.fillStyle = ringColor;
+    c.globalAlpha = fade * 0.9;
+    for (let i = 0; i < 13; i++) {
+      const angle = axis + (i - 6) * 0.29;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const len = (0.028 + (i % 4) * 0.015) * this.scale;
+      const distance = (0.10 + progress * (0.24 + i % 3 * 0.10)) * this.scale;
+      const x = center.x + dx * distance, y = center.y + dy * distance;
+      c.beginPath();
+      c.moveTo(x - dy * 1.7, y + dx * 1.7);
+      c.lineTo(x + dx * len, y + dy * len);
+      c.lineTo(x + dy * 1.2, y - dx * 1.2);
+      c.fill();
     }
-    c.stroke();
     c.restore();
   }
 
@@ -921,8 +854,7 @@ export class Renderer {
     const c = this.ctx,
       p = this.toScreen(h.p),
       r = h.radius * this.scale,
-      kind = h.kind as string,
-      pal = holdPalette[kind] ?? holdPalette.jug;
+      plate = prints[h.finish ? "top" : h.kind];
 
     if (showIntent && s.state !== "finished") {
       const reaching = hands.find((side) => {
@@ -962,271 +894,26 @@ export class Renderer {
     else if (Math.abs(h.direction.x) > 0.2)
       c.rotate(-Math.atan2(h.direction.x, h.direction.y));
 
-    let seed = 0;
-    for (let i = 0; i < h.id.length; i++) {
-      seed = (seed * 31 + h.id.charCodeAt(i)) | 0;
-    }
-
-    // Gym finish twin V-tape tags behind TOP finishing volume
-    if (h.finish) {
+    const width = r * (h.kind === "pinch" && !h.finish ? 1.15 : 2.24);
+    const height = r * (h.finish ? 1.35 : h.kind === "crimp" ? 0.73 : h.kind === "pinch" ? 2.22 : 1.50);
+    if (plate.complete && plate.naturalWidth) {
       c.save();
-      for (const [sign, tapeCol] of [
-        [-1, "#e55938"],
-        [1, "#eb9c28"],
-      ] as const) {
-        c.save();
-        c.translate(sign * r * 0.38, r * 0.55);
-        c.rotate(sign * -0.34);
-        c.fillStyle = tapeCol;
-        c.strokeStyle = "#14110e";
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.rect(-3.4, 0, 6.8, Math.max(13, r * 0.62));
-        c.fill();
-        c.stroke();
-        c.restore();
-      }
+      if (h.p.x < 0) c.scale(-1, 1);
+      c.rotate(Math.sin(h.p.y * 13 + h.p.x * 4) * 0.08);
+      c.drawImage(plate, -width / 2, -height / 2, width, height);
       c.restore();
-    }
-
-    // Cast wall contact shadow beneath sculpted resin hold
-    const holdPath = () => {
-      c.beginPath();
-      if (h.finish) {
-        // Large geometric ivory/sandstone finishing volume
-        c.moveTo(-r * 1.18, r * 0.18);
-        c.lineTo(-r * 0.88, -r * 0.68);
-        c.lineTo(0, -r * 0.92);
-        c.lineTo(r * 0.88, -r * 0.68);
-        c.lineTo(r * 1.18, r * 0.18);
-        c.lineTo(r * 0.72, r * 0.78);
-        c.lineTo(-r * 0.72, r * 0.78);
-        c.closePath();
-      } else if (kind === "crimp") {
-        // Crisp angular beveled incut rail/edge
-        c.moveTo(-r * 1.12, -r * 0.34);
-        c.lineTo(r * 1.12, -r * 0.34);
-        c.lineTo(r * 1.24, r * 0.16);
-        c.lineTo(r * 1.04, r * 0.36);
-        c.lineTo(-r * 1.04, r * 0.36);
-        c.lineTo(-r * 1.24, r * 0.16);
-        c.closePath();
-      } else if (kind === "pinch") {
-        // Tall vertical sculpted rib/tufa with dual concave waist flanks
-        c.moveTo(0, -r * 1.14);
-        c.bezierCurveTo(r * 0.68, -r * 0.95, r * 0.62, -r * 0.45, r * 0.42, -r * 0.05);
-        c.bezierCurveTo(r * 0.34, r * 0.22, r * 0.64, r * 0.68, r * 0.42, r * 1.02);
-        c.quadraticCurveTo(0, r * 1.18, -r * 0.42, r * 1.02);
-        c.bezierCurveTo(-r * 0.64, r * 0.68, -r * 0.34, r * 0.22, -r * 0.42, -r * 0.05);
-        c.bezierCurveTo(-r * 0.62, -r * 0.45, -r * 0.68, -r * 0.95, 0, -r * 1.14);
-        c.closePath();
-      } else if (kind === "jug") {
-        // A broken lip above a broad incut shelf. The underside tapers like a flake.
-        c.moveTo(-r, -r * 0.2);
-        c.lineTo(-r * 0.71, -r * 0.59);
-        c.lineTo(r * 0.18, -r * 0.76);
-        c.quadraticCurveTo(r * 0.74, -r * 0.8, r, -r * 0.32);
-        c.lineTo(r * 0.83, r * 0.22);
-        c.lineTo(r * 0.24, r * 0.68);
-        c.lineTo(-r * 0.47, r * 0.57);
-        c.quadraticCurveTo(-r, r * 0.4, -r, -r * 0.2);
-        c.closePath();
-      } else {
-        c.ellipse(0, 0, r * 1.08, r * 0.72, -0.08, 0, Math.PI * 2);
-      }
-    };
-
-    // Soft cast shadow on wall
-    c.save();
-    c.translate(2, kind === "crimp" ? 6 : 5);
-    holdPath();
-    c.fillStyle = kind === "crimp" ? "rgba(8, 6, 5, 0.72)" : "rgba(8, 6, 5, 0.54)";
-    c.fill();
-    c.restore();
-
-    // Base polyurethane resin gradient fill
-    const grad = c.createLinearGradient(0, -r * 1.05, 0, r * 1.05);
-    if (h.finish) {
-      grad.addColorStop(0, "#fffaf0");
-      grad.addColorStop(0.52, "#f5ede0");
-      grad.addColorStop(1, "#c7b69c");
     } else {
-      grad.addColorStop(0, pal.hi);
-      grad.addColorStop(0.45, pal.base);
-      grad.addColorStop(1, pal.lo);
+      c.fillStyle = h.finish ? "#e6d5af" : h.kind === "jug" ? "#85965d" : h.kind === "crimp" ? "#d6a64e" : "#c06747";
+      c.fillRect(-width / 2, -height / 2, width, height);
     }
-    holdPath();
-    c.fillStyle = grad;
-    c.fill();
-
-    // Interior sculpted hold features (clipped to silhouette)
-    c.save();
-    holdPath();
-    c.clip();
-
-    if (h.finish) {
-      // Sandstone volume planar facets + chalked top shelf
-      c.fillStyle = "rgba(255, 255, 255, 0.42)";
+    if (occupied || visited || impactRim) {
+      c.strokeStyle = impactRim ? "#ffefbe" : "#e8dfc3";
+      c.lineWidth = impactRim ? 2.8 : 1.7;
       c.beginPath();
-      c.moveTo(-r * 0.88, -r * 0.68);
-      c.lineTo(0, -r * 0.92);
-      c.lineTo(r * 0.88, -r * 0.68);
-      c.lineTo(0, -r * 0.24);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = "rgba(92, 74, 52, 0.22)";
-      c.beginPath();
-      c.moveTo(0, -r * 0.24);
-      c.lineTo(r * 1.18, r * 0.18);
-      c.lineTo(r * 0.72, r * 0.78);
-      c.lineTo(0, r * 0.78);
-      c.closePath();
-      c.fill();
-    } else if (kind === "jug") {
-      c.fillStyle = pal.lo;
-      c.beginPath();
-      c.moveTo(-r, r * 0.04);
-      c.lineTo(-r * 0.42, r * 0.29);
-      c.lineTo(r * 0.18, r * 0.24);
-      c.lineTo(r, -r * 0.19);
-      c.lineTo(r, r);
-      c.lineTo(-r, r);
-      c.fill();
-      // Deep recessed shadowed grab pocket scooped into top of jug bucket
-      c.fillStyle = pal.pocket;
-      c.beginPath();
-      c.moveTo(-r * 0.68, -r * 0.36);
-      c.quadraticCurveTo(0, -r * 0.72, r * 0.68, -r * 0.36);
-      c.quadraticCurveTo(r * 0.48, -r * 0.04, 0, -r * 0.08);
-      c.quadraticCurveTo(-r * 0.48, -r * 0.04, -r * 0.68, -r * 0.36);
-      c.closePath();
-      c.fill();
-
-      // Realistic white chalk stippling along the positive top rim
-      const chalkAlpha = visited ? 0.78 : 0.36;
-      c.fillStyle = `rgba(246, 242, 235, ${chalkAlpha})`;
-      c.beginPath();
-      c.ellipse(0, -r * 0.55, r * 0.60, r * 0.07, -0.085, 0, Math.PI * 2);
-      c.fill();
-      for (let k = 0; k < 7; k++) {
-        const u = (k / 6 - 0.5) * r * 1.16;
-        const vy = -r * 0.54 + Math.abs(u) * 0.18 + (((seed + k * 37) % 5) - 2) * 0.6;
-        c.beginPath();
-        c.arc(u, vy, visited ? 1.8 : 1.25, 0, Math.PI * 2);
-        c.fill();
-      }
-    } else if (kind === "crimp") {
-      // Sharp sunlit incut top biting shelf
-      c.fillStyle = pal.hi;
-      c.fillRect(-r * 1.2, -r * 0.36, r * 2.4, r * 0.22);
-      // Dark undercut shadow below front edge
-      c.fillStyle = pal.pocket;
-      c.fillRect(-r * 1.25, r * 0.14, r * 2.5, r * 0.26);
-      // Narrow chalked top biting lip
-      c.fillStyle = visited
-        ? "rgba(248, 244, 238, 0.85)"
-        : "rgba(248, 244, 238, 0.46)";
-      c.fillRect(-r * 0.96, -r * 0.34, r * 1.92, Math.max(2.2, r * 0.12));
-    } else if (kind === "pinch") {
-      // Lit central vertical spine ridge
-      c.fillStyle = "rgba(255, 196, 176, 0.34)";
-      c.beginPath();
-      c.ellipse(0, -r * 0.06, r * 0.15, r * 0.88, 0, 0, Math.PI * 2);
-      c.fill();
-      // Concave thumb-and-finger depressions on BOTH left and right flanks
-      c.fillStyle = "rgba(92, 22, 10, 0.62)";
-      c.beginPath();
-      c.ellipse(-r * 0.36, -r * 0.02, r * 0.17, r * 0.48, 0.08, 0, Math.PI * 2);
-      c.ellipse(r * 0.36, -r * 0.02, r * 0.17, r * 0.48, -0.08, 0, Math.PI * 2);
-      c.fill();
-      // White chalk marks on BOTH left and right flanks
-      const pChalk = visited ? 0.78 : 0.42;
-      c.fillStyle = `rgba(246, 242, 235, ${pChalk})`;
-      for (const sideSign of [-1, 1]) {
-        c.beginPath();
-        c.ellipse(
-          sideSign * r * 0.35,
-          -r * 0.04,
-          r * 0.09,
-          r * 0.34,
-          sideSign * -0.06,
-          0,
-          Math.PI * 2,
-        );
-        c.fill();
-      }
-    }
-    c.restore();
-
-    // Crisp outer hold silhouette border
-    holdPath();
-    if (impactRim) {
-      c.strokeStyle =
-        this.impactFrame!.kind === "apex" ? "#ffd175" : "#f4efe6";
-      c.lineWidth = 4;
+      c.moveTo(-width * .32, -height * .28);
+      c.lineTo(-width * .12, -height * .38);
+      c.lineTo(width * .06, -height * .40);
       c.stroke();
-    } else {
-      c.strokeStyle = occupied ? "#f4efe6" : "#120f0d";
-      c.lineWidth = occupied ? 2.3 : 1.4;
-      c.stroke();
-    }
-
-    // Specular resin rim highlight
-    c.strokeStyle = impactRim ? "#ffffff" : h.finish ? "#ffffffaa" : pal.rim + "aa";
-    c.lineWidth = 1.7;
-    c.lineCap = "round";
-    c.beginPath();
-    if (h.finish) {
-      c.moveTo(-r * 0.8, -r * 0.62);
-      c.lineTo(0, -r * 0.84);
-      c.lineTo(r * 0.8, -r * 0.62);
-    } else if (kind === "crimp") {
-      c.moveTo(-r * 0.98, -r * 0.22);
-      c.lineTo(r * 0.98, -r * 0.22);
-    } else if (kind === "pinch") {
-      c.moveTo(-r * 0.24, -r * 0.62);
-      c.quadraticCurveTo(-r * 0.18, 0, -r * 0.24, r * 0.5);
-      c.moveTo(r * 0.24, -r * 0.62);
-      c.quadraticCurveTo(r * 0.18, 0, r * 0.24, r * 0.5);
-    } else {
-      c.moveTo(-r * 0.62, -r * 0.36);
-      c.quadraticCurveTo(0, -r * 0.68, r * 0.62, -r * 0.36);
-    }
-    c.stroke();
-
-    // Hardware details: washer hex bolt (jug/pinch/TOP) vs twin screws (crimp)
-    if (kind === "crimp" && !h.finish) {
-      for (const sx of [-r * 0.62, r * 0.62]) {
-        c.fillStyle = "#2b1c08";
-        c.beginPath();
-        c.arc(sx, r * 0.02, Math.max(2, r * 0.11), 0, Math.PI * 2);
-        c.fill();
-        c.strokeStyle = "#a89882aa";
-        c.lineWidth = 0.9;
-        c.beginPath();
-        c.moveTo(sx - 1.5, r * 0.02);
-        c.lineTo(sx + 1.5, r * 0.02);
-        c.moveTo(sx, r * 0.02 - 1.5);
-        c.lineTo(sx, r * 0.02 + 1.5);
-        c.stroke();
-      }
-    } else {
-      const by = h.finish ? r * 0.32 : kind === "jug" ? r * 0.28 : r * 0.42;
-      const br = Math.max(1.25, r * 0.057);
-      c.fillStyle = "rgba(18, 15, 13, 0.68)";
-      c.beginPath();
-      c.arc(0, by, br * 1.45, 0, Math.PI * 2);
-      c.fill();
-      c.strokeStyle = "rgba(214, 206, 194, 0.55)";
-      c.lineWidth = 1.1;
-      c.beginPath();
-      c.arc(0, by, br, 0, Math.PI * 2);
-      c.stroke();
-      c.fillStyle = "#181512";
-      c.beginPath();
-      c.arc(0, by, br * 0.52, 0, Math.PI * 2);
-      c.fill();
     }
 
     // Dual match zone arcs + TOP volume stamp
@@ -1366,8 +1053,18 @@ export class Renderer {
     c.fill();
     if (outline) {
       c.strokeStyle = outline;
-      c.lineWidth = 1.6;
+      c.lineWidth = 1;
       c.stroke();
+      c.save();
+      c.clip();
+      c.fillStyle = "rgba(48,30,40,.32)";
+      c.beginPath();
+      c.moveTo(A.x - nx * rA, A.y - ny * rA);
+      c.lineTo(A.x + ux * L * .32, A.y + uy * L * .32);
+      c.lineTo(B.x - nx * rB * .40, B.y - ny * rB * .40);
+      c.lineTo(B.x - nx * rB * 2, B.y - ny * rB * 2);
+      c.fill();
+      c.restore();
     }
     if (highlight) {
       c.strokeStyle = highlight;
@@ -1605,96 +1302,23 @@ export class Renderer {
     c.restore();
   }
 
-  private drawGhost(g: NonNullable<Renderer["ghost"]>) {
-    const c = this.ctx,
-      cos = Math.cos(g.angle),
-      sin = Math.sin(g.angle),
-      local = (lx: number, ly: number) =>
-        v(g.torso.x + lx * cos - ly * sin, g.torso.y + lx * sin + ly * cos);
-    const hipL = local(-0.09, -0.25),
-      hipR = local(0.09, -0.25),
-      legBase = g.legs ?? local(0, -0.77),
-      footL = add(legBase, v(-0.12, 0)),
-      footR = add(legBase, v(0.15, 0.03)),
-      kneeL = ik(hipL, footL, 0.27, 0.27, -1).point,
-      kneeR = ik(hipR, footR, 0.27, 0.27, 1).point,
-      fill = "rgba(244, 239, 230, 0.14)",
-      rim = "rgba(235, 156, 40, 0.38)";
-
-    c.save();
-    this.drawSculptedLimb(hipL, kneeL, 0.062, 0.046, 0.1, -1, fill, null, rim);
-    this.drawSculptedLimb(kneeL, footL, 0.045, 0.03, 0.08, -1, fill, null, rim);
-    this.drawSculptedLimb(hipR, kneeR, 0.062, 0.046, 0.1, 1, fill, null, rim);
-    this.drawSculptedLimb(kneeR, footR, 0.045, 0.03, 0.08, 1, fill, null, rim);
-
-    const tp = this.toScreen(g.torso);
-    c.save();
-    c.translate(tp.x, tp.y);
-    c.rotate(-g.angle);
-    c.fillStyle = fill;
-    c.strokeStyle = rim;
-    c.lineWidth = 1.2;
-    c.beginPath();
-    c.moveTo(-0.21 * this.scale, -0.32 * this.scale);
-    c.quadraticCurveTo(0, -0.39 * this.scale, 0.21 * this.scale, -0.32 * this.scale);
-    c.lineTo(0.15 * this.scale, 0.26 * this.scale);
-    c.quadraticCurveTo(0, 0.32 * this.scale, -0.15 * this.scale, 0.26 * this.scale);
-    c.closePath();
-    c.fill();
-    c.stroke();
-
-    c.beginPath();
-    c.ellipse(0, -0.52 * this.scale, 0.135 * this.scale, 0.155 * this.scale, 0, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-
-    c.font = '700 9px "BarlowCondensed", "Fredoka", sans-serif';
-    c.fillStyle = "rgba(255, 209, 117, 0.72)";
-    c.textAlign = "center";
-    c.fillText("PB", 0, -0.73 * this.scale);
-    c.restore();
-
-    for (const side of hands) {
-      const sh = local(side === "left" ? -0.19 : 0.19, 0.28),
-        target = side === "left" ? g.left : g.right,
-        elPt = ik(sh, target, 0.36, 0.39, side === "left" ? -1 : 1).point;
-      this.drawSculptedLimb(sh, elPt, 0.052, 0.042, 0.1, side === "left" ? -1 : 1, fill, null, rim);
-      this.drawSculptedLimb(elPt, target, 0.044, 0.03, 0.1, side === "left" ? -1 : 1, fill, null, rim);
-      const hp = this.toScreen(target);
-      c.strokeStyle = rim;
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.arc(hp.x, hp.y, 0.048 * this.scale, 0, Math.PI * 2);
-      c.stroke();
-    }
-    c.restore();
-  }
-
   private body(
     s: Simulation,
     selected: Hand,
     intent: boolean,
-    nextPos?: V,
   ) {
     const c = this.ctx,
       rig = s.rig,
       torso = rig.torso,
       torsoPos = torso.getPosition(),
       torsoAngle = torso.getAngle(),
-      vel = rig.velocity(),
-      climberRim =
-        !this.reduced && !!this.impactFrame && this.impactFrame.timer > 0
-          ? this.impactFrame.kind === "apex"
-            ? "#ffd175"
-            : "#f4efe6"
-          : null;
-
+      vel = rig.velocity();
+    const tuck = this.reduced ? 0 : clamp(Math.abs(vel.x) * 0.05 + Math.max(0, vel.y) * 0.025, 0, 0.15);
     // 2-segment articulated legs solved via IK from hip sockets to passive foot anchors
-    const hipCenter = torso.getWorldPoint(v(0, -0.25)),
-      hipL = torso.getWorldPoint(v(-0.095, -0.24)),
+    const hipL = torso.getWorldPoint(v(-0.095, -0.24)),
       hipR = torso.getWorldPoint(v(0.095, -0.24)),
-      footL = rig.legs.getWorldPoint(v(-0.13, -0.21)),
-      footR = rig.legs.getWorldPoint(v(0.15, -0.17)),
+      footL = rig.legs.getWorldPoint(v(-0.13 - tuck * .35, -0.21 + tuck)),
+      footR = rig.legs.getWorldPoint(v(0.15 + tuck * .20, -0.17 + tuck * .55)),
       kneeL = ik(hipL, footL, 0.255, 0.255, -1).point,
       kneeR = ik(hipR, footR, 0.255, 0.255, 1).point;
 
@@ -1748,57 +1372,12 @@ export class Renderer {
     c.restore();
 
     // 2. Back arm (drawn behind torso when crossing/supporting)
-    this.drawClimberArm(s, backSide, false, climberRim);
+    this.drawClimberArm(s, backSide, false);
 
-    // 3. Articulated 2-segment legs, shorts cuffs, and arched climbing shoes
-    // Calves (drawn first so knee & thigh overlap naturally)
-    this.drawSculptedLimb(
-      kneeL,
-      footL,
-      0.048,
-      0.031,
-      0.16,
-      -1,
-      "#c99778",
-      "rgba(255, 232, 210, 0.24)",
-    );
-    this.drawSculptedLimb(
-      kneeR,
-      footR,
-      0.048,
-      0.031,
-      0.16,
-      1,
-      "#d7a889",
-      "rgba(255, 236, 215, 0.28)",
-    );
-
-    // Thighs + tailored shorts leg cuffs covering upper 55% of thigh
-    this.drawSculptedLimb(
-      hipL,
-      kneeL,
-      0.068,
-      0.049,
-      0.18,
-      -1,
-      "#c99778",
-      "rgba(255, 232, 210, 0.22)",
-    );
-    this.drawSculptedLimb(
-      hipR,
-      kneeR,
-      0.068,
-      0.049,
-      0.18,
-      1,
-      "#d7a889",
-      "rgba(255, 236, 215, 0.26)",
-    );
-
-    const cuffL = add(hipL, mul(sub(kneeL, hipL), 0.56));
-    const cuffR = add(hipR, mul(sub(kneeR, hipR), 0.56));
-    this.drawSculptedLimb(hipL, cuffL, 0.076, 0.064, 0.06, -1, "#26221f", null, "#14110e");
-    this.drawSculptedLimb(hipR, cuffR, 0.076, 0.064, 0.06, 1, "#2b2623", null, "#14110e");
+    this.printLimb("calf", kneeL, footL, 0.09);
+    this.printLimb("calf", kneeR, footR, 0.09);
+    this.printLimb("thigh", hipL, kneeL, 0.145);
+    this.printLimb("thigh", hipR, kneeR, 0.145);
 
     const shinAngL = Math.atan2(
       this.toScreen(footL).y - this.toScreen(kneeL).y,
@@ -1811,307 +1390,20 @@ export class Renderer {
     this.drawClimbingShoe(footL, "left", shinAngL);
     this.drawClimbingShoe(footR, "right", shinAngR);
 
-    // 4. Sculpted V-tapered athletic raglan torso, harness, swaying chalk bag & expressive head
-    const gazeWorld = !s.contacts[frontSide]
-      ? rig.aim(frontSide, s.input)
-      : (nextPos ?? add(torsoPos, v(0, 0.85)));
-    const headWorld = torso.getWorldPoint(v(0, 0.52)),
-      gDelta = sub(gazeWorld, headWorld),
-      cosT = Math.cos(-torsoAngle),
-      sinT = Math.sin(-torsoAngle),
-      localGx = gDelta.x * cosT - gDelta.y * sinT,
-      localGy = gDelta.x * sinT + gDelta.y * cosT,
-      gNorm = Math.hypot(localGx, localGy) || 1,
-      gx = clamp(localGx / gNorm, -1, 1),
-      gy = clamp(localGy / gNorm, -1, 1);
-
-    const p = this.toScreen(torsoPos);
-    const sc = this.scale;
     c.save();
-    c.translate(p.x, p.y);
+    c.translate(sp.x, sp.y);
     c.rotate(-torsoAngle);
-
-    // Climbing shorts hip/pelvis saddle
-    c.fillStyle = "#26221f";
-    c.strokeStyle = "#14110e";
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(-0.165 * sc, 0.09 * sc);
-    c.lineTo(0.165 * sc, 0.09 * sc);
-    c.quadraticCurveTo(0.185 * sc, 0.25 * sc, 0.135 * sc, 0.31 * sc);
-    c.quadraticCurveTo(0, 0.34 * sc, -0.135 * sc, 0.31 * sc);
-    c.quadraticCurveTo(-0.185 * sc, 0.25 * sc, -0.165 * sc, 0.09 * sc);
-    c.closePath();
-    c.fill();
-    c.stroke();
-
-    // Sculpted athletic V-tapered raglan climbing top (warm terracotta #d96b43 + charcoal raglan yokes)
-    const torsoPath = () => {
-      c.beginPath();
-      c.moveTo(-0.215 * sc, -0.29 * sc);
-      c.quadraticCurveTo(-0.12 * sc, -0.38 * sc, 0, -0.375 * sc);
-      c.quadraticCurveTo(0.12 * sc, -0.38 * sc, 0.215 * sc, -0.29 * sc);
-      c.bezierCurveTo(0.225 * sc, -0.14 * sc, 0.175 * sc, 0.02 * sc, 0.162 * sc, 0.13 * sc);
-      c.quadraticCurveTo(0, 0.165 * sc, -0.162 * sc, 0.13 * sc);
-      c.bezierCurveTo(-0.175 * sc, 0.02 * sc, -0.225 * sc, -0.14 * sc, -0.215 * sc, -0.29 * sc);
-      c.closePath();
-    };
-
-    const shirtGrad = c.createLinearGradient(-0.2 * sc, -0.36 * sc, 0.2 * sc, 0.15 * sc);
-    shirtGrad.addColorStop(0, "#e57a52");
-    shirtGrad.addColorStop(0.55, "#d96b43");
-    shirtGrad.addColorStop(1, "#b4502d");
-    torsoPath();
-    c.fillStyle = shirtGrad;
-    c.fill();
-
-    // Charcoal raglan shoulder panels + cream athletic side seam piping
-    c.save();
-    torsoPath();
-    c.clip();
-    // Two planes of cloth catch the same raking light as the rock.
-    c.fillStyle = "#b34f3b";
-    c.beginPath();
-    c.moveTo(0.18 * sc, -0.31 * sc);
-    c.lineTo(0.035 * sc, -0.08 * sc);
-    c.lineTo(0.08 * sc, 0.015 * sc);
-    c.lineTo(-0.065 * sc, 0.15 * sc);
-    c.lineTo(0.22 * sc, 0.18 * sc);
-    c.fill();
-    c.fillStyle = "#292420";
-    c.beginPath();
-    c.moveTo(-0.24 * sc, -0.38 * sc);
-    c.lineTo(-0.06 * sc, -0.38 * sc);
-    c.lineTo(-0.14 * sc, -0.14 * sc);
-    c.lineTo(-0.24 * sc, -0.18 * sc);
-    c.closePath();
-    c.moveTo(0.24 * sc, -0.38 * sc);
-    c.lineTo(0.06 * sc, -0.38 * sc);
-    c.lineTo(0.14 * sc, -0.14 * sc);
-    c.lineTo(0.24 * sc, -0.18 * sc);
-    c.closePath();
-    c.fill();
-
-    // Cream raglan piping + subtle back spine contour
-    c.strokeStyle = "rgba(244, 239, 230, 0.55)";
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(-0.065 * sc, -0.37 * sc);
-    c.lineTo(-0.145 * sc, -0.14 * sc);
-    c.moveTo(0.065 * sc, -0.37 * sc);
-    c.lineTo(0.145 * sc, -0.14 * sc);
-    c.stroke();
-
-    c.strokeStyle = "rgba(26, 20, 16, 0.22)";
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(0, -0.28 * sc);
-    c.lineTo(0, 0.06 * sc);
-    c.stroke();
-    c.restore();
-
-    torsoPath();
-    c.strokeStyle = climberRim ?? "#171310";
-    c.lineWidth = climberRim ? 2.5 : 1.7;
-    c.stroke();
-
-    // Harness waistbelt + ochre gear loop
-    c.fillStyle = "#3b342e";
-    c.strokeStyle = "#14110e";
-    c.lineWidth = 1.3;
-    c.beginPath();
-    c.roundRect(-0.172 * sc, 0.105 * sc, 0.344 * sc, 0.048 * sc, 3);
-    c.fill();
-    c.stroke();
-
-    // Swaying chalked-up chalk bag suspended from waist cord
-    const bagSway = this.reduced
-      ? 0
-      : clamp(torsoAngle * 0.6 - vel.x * 0.14 + Math.sin(s.tick * 0.08) * 0.04, -0.48, 0.48);
-    c.save();
-    c.translate(-0.035 * sc, 0.135 * sc);
-    c.rotate(bagSway);
-    // Cord loop
-    c.strokeStyle = "#eb9c28";
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(-0.025 * sc, 0);
-    c.lineTo(-0.03 * sc, 0.03 * sc);
-    c.moveTo(0.025 * sc, 0);
-    c.lineTo(0.03 * sc, 0.03 * sc);
-    c.stroke();
-    // Cylindrical canvas chalk bag body
-    c.fillStyle = "#3b7dd8";
-    c.strokeStyle = "#14110e";
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(-0.052 * sc, 0.025 * sc);
-    c.lineTo(0.052 * sc, 0.025 * sc);
-    c.lineTo(0.062 * sc, 0.155 * sc);
-    c.quadraticCurveTo(0, 0.18 * sc, -0.062 * sc, 0.155 * sc);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    // Ochre woven accent stripe on bag
-    c.fillStyle = "#eb9c28";
-    c.fillRect(-0.054 * sc, 0.085 * sc, 0.108 * sc, 0.026 * sc);
-    // Plush chalked fleece top rim
-    c.fillStyle = "#f7f3eb";
-    c.beginPath();
-    c.roundRect(-0.056 * sc, 0.016 * sc, 0.112 * sc, 0.034 * sc, 3);
-    c.fill();
-    c.stroke();
-    c.restore();
-
-    // Sculpted neck + chin shadow
-    c.fillStyle = "#c99778";
-    c.strokeStyle = "#171310";
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.roundRect(-0.052 * sc, -0.44 * sc, 0.104 * sc, 0.095 * sc, 4);
-    c.fill();
-    c.stroke();
-
-    // Expressive head + tousled hair + headband + dynamic gaze/brows
-    const isDynoFlight =
-      !!(s as unknown as { dynoLaunch?: boolean }).dynoLaunch && s.flight > 0;
-    const isPumped =
-      s.energy < 0.35 ||
-      s.reserve.left < 0.3 ||
-      s.reserve.right < 0.3;
-
-    c.save();
-    c.translate(0, -0.535 * sc);
-    c.rotate(gx * 0.16);
-
-    // Fluttering headband tails behind head
-    const tailFlutter = this.reduced ? 0 : Math.sin(s.tick * 0.22) * 0.02 * sc - clamp(vel.y * 0.018, -0.05, 0.05) * sc;
-    c.strokeStyle = "#eb9c28";
-    c.lineWidth = Math.max(2, 0.022 * sc);
-    c.lineCap = "round";
-    c.beginPath();
-    c.moveTo(-0.12 * sc, -0.03 * sc);
-    c.quadraticCurveTo(-0.19 * sc, 0.01 * sc + tailFlutter, -0.23 * sc, 0.06 * sc + tailFlutter);
-    c.moveTo(-0.11 * sc, -0.01 * sc);
-    c.quadraticCurveTo(-0.17 * sc, 0.04 * sc + tailFlutter, -0.2 * sc, 0.095 * sc + tailFlutter);
-    c.stroke();
-
-    // Ears
-    c.fillStyle = "#cf9d7e";
-    c.strokeStyle = "#171310";
-    c.lineWidth = 1.2;
-    c.beginPath();
-    c.ellipse(-0.138 * sc, 0.01 * sc, 0.028 * sc, 0.042 * sc, -0.1, 0, Math.PI * 2);
-    c.ellipse(0.138 * sc, 0.01 * sc, 0.028 * sc, 0.042 * sc, 0.1, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-
-    // Sculpted head contour
-    c.fillStyle = "#dfb393";
-    c.strokeStyle = climberRim ?? "#171310";
-    c.lineWidth = climberRim ? 2.2 : 1.6;
-    c.beginPath();
-    c.ellipse(0, 0, 0.138 * sc, 0.158 * sc, 0, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-
-    // Ochre athletic headband wrapping forehead
-    c.fillStyle = "#eb9c28";
-    c.strokeStyle = "#171310";
-    c.lineWidth = 1.2;
-    c.beginPath();
-    c.roundRect(-0.142 * sc, -0.078 * sc, 0.284 * sc, 0.042 * sc, 3);
-    c.fill();
-    c.stroke();
-
-    // Tousled dark espresso hair crown + wind-swept tufts
-    const hairShift = (-0.01 - gx * 0.022) * sc;
-    c.fillStyle = "#211b18";
-    c.strokeStyle = "#120e0c";
-    c.lineWidth = 1.2;
-    c.beginPath();
-    c.moveTo(-0.14 * sc + hairShift, -0.068 * sc);
-    c.quadraticCurveTo(-0.15 * sc + hairShift, -0.175 * sc, -0.05 * sc + hairShift, -0.185 * sc);
-    c.lineTo(-0.02 * sc + hairShift, -0.215 * sc);
-    c.lineTo(0.035 * sc + hairShift, -0.182 * sc);
-    c.lineTo(0.085 * sc + hairShift, -0.205 * sc);
-    c.quadraticCurveTo(0.152 * sc + hairShift, -0.155 * sc, 0.14 * sc + hairShift, -0.068 * sc);
-    c.closePath();
-    c.fill();
-    c.stroke();
-
-    // Dynamic eyes, brows & mouth expression
-    const eyeX = gx * 0.048 * sc,
-      eyeY = clamp(-gy * 0.032 * sc + 0.006 * sc, -0.022 * sc, 0.035 * sc),
-      eyeR = Math.max(1.7, 0.018 * sc) * (isDynoFlight ? 1.28 : isPumped ? 0.85 : 1);
-
-    if (isDynoFlight) {
-      c.fillStyle = "#f7f3eb";
-      c.beginPath();
-      c.arc(eyeX - 0.036 * sc, eyeY, eyeR * 1.35, 0, Math.PI * 2);
-      c.arc(eyeX + 0.036 * sc, eyeY, eyeR * 1.35, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.fillStyle = "#191512";
-    c.beginPath();
-    c.arc(eyeX - 0.036 * sc, eyeY, eyeR, 0, Math.PI * 2);
-    c.arc(eyeX + 0.036 * sc, eyeY, eyeR, 0, Math.PI * 2);
-    c.fill();
-
-    // Expressive brows
-    c.strokeStyle = "#191512";
-    c.lineWidth = Math.max(1.3, 0.012 * sc);
-    c.lineCap = "round";
-    c.beginPath();
-    if (isPumped) {
-      // Furrowed grit brows
-      c.moveTo(eyeX - 0.062 * sc, eyeY - 0.032 * sc);
-      c.lineTo(eyeX - 0.016 * sc, eyeY - 0.018 * sc);
-      c.moveTo(eyeX + 0.062 * sc, eyeY - 0.032 * sc);
-      c.lineTo(eyeX + 0.016 * sc, eyeY - 0.018 * sc);
-    } else if (isDynoFlight) {
-      // High arched dyno-flight brows
-      c.moveTo(eyeX - 0.058 * sc, eyeY - 0.034 * sc);
-      c.quadraticCurveTo(eyeX - 0.036 * sc, eyeY - 0.052 * sc, eyeX - 0.014 * sc, eyeY - 0.034 * sc);
-      c.moveTo(eyeX + 0.014 * sc, eyeY - 0.034 * sc);
-      c.quadraticCurveTo(eyeX + 0.036 * sc, eyeY - 0.052 * sc, eyeX + 0.058 * sc, eyeY - 0.034 * sc);
+    const sc = this.scale;
+    if (prints.climber.complete && prints.climber.naturalWidth) {
+      c.drawImage(prints.climber, -0.225 * sc, -0.69 * sc, 0.45 * sc, 1.01 * sc);
     } else {
-      // Determined focused brows
-      c.moveTo(eyeX - 0.056 * sc, eyeY - 0.026 * sc);
-      c.lineTo(eyeX - 0.016 * sc, eyeY - 0.03 * sc);
-      c.moveTo(eyeX + 0.016 * sc, eyeY - 0.03 * sc);
-      c.lineTo(eyeX + 0.056 * sc, eyeY - 0.026 * sc);
+      c.fillStyle = "#cb9849";
+      c.fillRect(-0.18 * sc, -0.30 * sc, 0.36 * sc, 0.56 * sc);
     }
-    c.stroke();
-
-    // Mouth cue (grit grimace vs dyno O-mouth vs calm focus)
-    if (isPumped) {
-      c.fillStyle = "#f7f3eb";
-      c.strokeStyle = "#191512";
-      c.lineWidth = 1.1;
-      c.beginPath();
-      c.roundRect(eyeX - 0.032 * sc, eyeY + 0.044 * sc, 0.064 * sc, 0.022 * sc, 2);
-      c.fill();
-      c.stroke();
-    } else if (isDynoFlight) {
-      c.fillStyle = "#3a1e18";
-      c.beginPath();
-      c.ellipse(eyeX, eyeY + 0.052 * sc, 0.02 * sc, 0.025 * sc, 0, 0, Math.PI * 2);
-      c.fill();
-    } else {
-      c.strokeStyle = "#7a4e39";
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.moveTo(eyeX - 0.02 * sc, eyeY + 0.052 * sc);
-      c.quadraticCurveTo(eyeX, eyeY + 0.058 * sc, eyeX + 0.022 * sc, eyeY + 0.048 * sc);
-      c.stroke();
-    }
-
-    c.restore();
     c.restore();
 
     // 5. Front arm (drawn in front of torso for clear crossed-arm readability)
-    this.drawClimberArm(s, frontSide, true, climberRim);
+    this.drawClimberArm(s, frontSide, true);
 
     // 6. Contact strain rings, L/R badges & intent guides
     for (const side of armOrder) {
@@ -2169,14 +1461,6 @@ export class Renderer {
         }
       }
 
-      if (climberRim && contact) {
-        c.strokeStyle = climberRim;
-        c.lineWidth = 2.8;
-        c.beginPath();
-        c.arc(hp.x, hp.y, 0.056 * this.scale, 0, Math.PI * 2);
-        c.stroke();
-      }
-
       // Crisp L / R wrist tag pill above hand
       c.font = '700 9.5px "BarlowCondensed", "Fredoka", sans-serif';
       c.fillStyle = accent;
@@ -2230,15 +1514,31 @@ export class Renderer {
       }
     }
 
-    // 7. Stylish Diegetic Stamina Arc HUD beneath chalk bag / hip
-    this.drawStaminaRig(s, hipCenter);
+
+  }
+
+  private printLimb(part: "arm" | "forearm" | "thigh" | "calf", from: V, to: V, thickness: number) {
+    const c = this.ctx, a = this.toScreen(from), b = this.toScreen(to);
+    const width = this.scale * thickness;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const overlap = Math.min(length * 0.10, width * 0.28);
+    const column = { arm: 0, forearm: 1, thigh: 2, calf: 3 }[part];
+    c.save();
+    c.translate(a.x, a.y);
+    c.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2);
+    if (prints.limbs.complete && prints.limbs.naturalWidth) {
+      c.drawImage(prints.limbs, column * 96, 0, 96, 256, -width / 2, -overlap, width, length + 2 * overlap);
+    } else {
+      c.fillStyle = column < 2 ? "#bd8256" : "#364149";
+      c.fillRect(-width / 2, -overlap, width, length + 2 * overlap);
+    }
+    c.restore();
   }
 
   private drawClimberArm(
     s: Simulation,
     side: Hand,
     isFront: boolean,
-    climberRim: string | null,
   ) {
     const rig = s.rig;
     const shoulder = rig.shoulder(side);
@@ -2249,7 +1549,6 @@ export class Renderer {
 
     // Subtle muscle tremor along forearm/elbow when reserve < 0.35 (contact point stays exact!)
     let elbow: V = rawElbow;
-    let bulgeExtra = 0;
     if (!this.reduced && reserve < 0.35) {
       const intensity = clamp((0.35 - reserve) / 0.35, 0.2, 1);
       const phase = s.tick * 0.85 + (side === "left" ? 0 : 2.1);
@@ -2257,70 +1556,11 @@ export class Renderer {
       const d = sub(hand, shoulder);
       const dLen = Math.hypot(d.x, d.y) || 1;
       elbow = add(rawElbow, v((-d.y / dLen) * jitter, (d.x / dLen) * jitter));
-      bulgeExtra = Math.cos(phase * 1.4) * 0.05 * intensity;
     }
 
-    const skinUpper = isFront
-      ? side === "left"
-        ? "#d9a98b"
-        : "#e2b596"
-      : side === "left"
-        ? "#bf8e71"
-        : "#c9997b";
-    const skinFore = isFront
-      ? side === "left"
-        ? "#dfb092"
-        : "#e7bc9e"
-      : side === "left"
-        ? "#c49376"
-        : "#ce9e80";
-    const outline = isFront ? "#14100d" : "#1c1714";
-    const highlight = isFront
-      ? climberRim
-        ? climberRim + "88"
-        : "rgba(255, 240, 222, 0.28)"
-      : null;
-    const asym = side === "left" ? -1 : 1;
-
-    // Sculpted deltoid/bicep upper arm
-    this.drawSculptedLimb(
-      shoulder,
-      elbow,
-      0.054,
-      0.043,
-      0.22 + bulgeExtra,
-      asym,
-      skinUpper,
-      highlight,
-      outline,
-    );
-
-    // Charcoal raglan short-sleeve cap over deltoid
-    const sleeveEnd = add(shoulder, mul(sub(elbow, shoulder), 0.34));
-    this.drawSculptedLimb(
-      shoulder,
-      sleeveEnd,
-      0.061,
-      0.053,
-      0.08,
-      asym,
-      isFront ? "#2d2723" : "#241f1c",
-      null,
-      outline,
-    );
-
-    // Tapered flexor forearm (broad brachioradialis near elbow -> trim wrist)
-    this.drawSculptedLimb(
-      elbow,
-      hand,
-      0.046,
-      0.028,
-      0.24 + bulgeExtra,
-      asym,
-      skinFore,
-      highlight,
-      outline,
-    );
+    const skinFore = isFront ? "#cf8d59" : "#ac6948";
+    this.printLimb("arm", shoulder, elbow, 0.108);
+    this.printLimb("forearm", elbow, hand, 0.09);
 
     const strainVal =
       typeof (s as { strain?: (h: Hand) => number }).strain === "function"
@@ -2335,119 +1575,6 @@ export class Renderer {
         : s.input[side].grip;
 
     this.drawHandPose(elbow, hand, side, shownGrip, skinFore, highStrain);
-  }
-
-  /** Curved Jusant / BotW-inspired Diegetic Stamina Arc Rig beneath chalk bag / hip. */
-  private drawStaminaRig(s: Simulation, hipWorld: V) {
-    const c = this.ctx;
-    const hp = this.toScreen(hipWorld);
-    const cx = hp.x;
-    const cy = hp.y - 2; // Center of curvature so arcs cradle gracefully beneath hips
-
-    const restingFn = (s as unknown as { resting?: (side: Hand) => boolean }).resting;
-    const restLeft = typeof restingFn === "function" && restingFn.call(s, "left");
-    const restRight = typeof restingFn === "function" && restingFn.call(s, "right");
-    const anyResting = restLeft || restRight;
-
-    c.save();
-    c.lineCap = "round";
-
-    // 1. Central Curved Core Stamina Arc (`s.energy`): sweeps bottom smile 0.24π .. 0.76π
-    const coreR = 26;
-    const coreA0 = Math.PI * 0.24;
-    const coreA1 = Math.PI * 0.76;
-    const coreSpan = coreA1 - coreA0;
-
-    // Dark recessed backing plate
-    c.strokeStyle = "rgba(18, 15, 13, 0.78)";
-    c.lineWidth = 6.5;
-    c.beginPath();
-    c.arc(cx, cy, coreR, coreA0, coreA1);
-    c.stroke();
-
-    c.strokeStyle = "rgba(244, 239, 230, 0.14)";
-    c.lineWidth = 3.8;
-    c.beginPath();
-    c.arc(cx, cy, coreR, coreA0, coreA1);
-    c.stroke();
-
-    if (anyResting && !this.reduced) {
-      c.strokeStyle = "rgba(244, 239, 230, 0.42)";
-      c.lineWidth = 7.2;
-      c.beginPath();
-      c.arc(cx, cy, coreR, coreA0, coreA0 + coreSpan * clamp(s.energy, 0.03, 1));
-      c.stroke();
-    }
-
-    const corePulse =
-      !this.reduced && s.energy < 0.35
-        ? 0.58 + 0.42 * (0.5 + 0.5 * Math.sin(s.tick * 0.24))
-        : 1;
-    c.globalAlpha = corePulse;
-    c.strokeStyle = staminaGaugeColor(s.energy);
-    c.lineWidth = 4.2;
-    const halfCore = (coreSpan * clamp(s.energy, 0, 1)) * 0.5;
-    const coreMid = Math.PI * 0.5;
-    if (halfCore > 0.01) {
-      c.beginPath();
-      c.arc(cx, cy, coreR, coreMid - halfCore, coreMid + halfCore);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-
-    // 2. Flanking Left & Right Forearm Arcs (`s.reserve.left` / `s.reserve.right`)
-    const wingR = 33;
-    const drawForearmWing = (
-      val: number,
-      resting: boolean,
-      aBottom: number,
-      aTop: number,
-      ccw: boolean,
-      phaseOff: number,
-    ) => {
-      c.strokeStyle = "rgba(18, 15, 13, 0.74)";
-      c.lineWidth = 5.2;
-      c.beginPath();
-      c.arc(cx, cy, wingR, aBottom, aTop, ccw);
-      c.stroke();
-
-      c.strokeStyle = "rgba(244, 239, 230, 0.12)";
-      c.lineWidth = 2.8;
-      c.beginPath();
-      c.arc(cx, cy, wingR, aBottom, aTop, ccw);
-      c.stroke();
-
-      const u = clamp(val, 0, 1);
-      if (u <= 0.01) return;
-      const aFill = aBottom + (aTop - aBottom) * u;
-
-      if (resting) {
-        c.strokeStyle = "rgba(247, 243, 235, 0.65)";
-        c.lineWidth = 6.2;
-        c.beginPath();
-        c.arc(cx, cy, wingR, aBottom, aFill, ccw);
-        c.stroke();
-      }
-
-      const pulse =
-        !this.reduced && u < 0.35
-          ? 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(s.tick * 0.26 + phaseOff))
-          : 1;
-      c.globalAlpha = pulse;
-      c.strokeStyle = resting && u > 0.35 ? "#f4efe6" : staminaGaugeColor(u);
-      c.lineWidth = 3.2;
-      c.beginPath();
-      c.arc(cx, cy, wingR, aBottom, aFill, ccw);
-      c.stroke();
-      c.globalAlpha = 1;
-    };
-
-    // Left forearm wing sweeps upward along left flank (0.64π -> 0.94π)
-    drawForearmWing(s.reserve.left, restLeft, Math.PI * 0.64, Math.PI * 0.94, false, 0);
-    // Right forearm wing sweeps upward along right flank (0.36π -> 0.06π)
-    drawForearmWing(s.reserve.right, restRight, Math.PI * 0.36, Math.PI * 0.06, true, 1.4);
-
-    c.restore();
   }
 
   private effect(e: SimEvent, s: Simulation) {

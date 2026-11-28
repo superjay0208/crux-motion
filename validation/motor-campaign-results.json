@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T08:21:31.869Z",
+  "generatedAt": "2026-11-28T04:24:03.758Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -219,19 +219,19 @@
       "name": "Ricochet",
       "pass": true,
       "freshReplay": true,
-      "ticks": 535,
-      "seconds": 4.458333333333345,
-      "catches": 7,
-      "crossed": false,
+      "ticks": 533,
+      "seconds": 4.441666666666677,
+      "catches": 8,
+      "crossed": true,
       "flew": true,
       "landedRouteDyno": true,
-      "longestFlight": 0.13333333333333333,
+      "longestFlight": 0.16666666666666666,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.951496079086631,
-        "right": 0.9438064928150077
+        "left": 0.9534359177596347,
+        "right": 0.9431380519342648
       },
-      "overallReserve": 0.9054634813998763,
+      "overallReserve": 0.9022868083350203,
       "config": {
         "controller": "motors"
       },
@@ -242,19 +242,19 @@
       "name": "Vice Grip",
       "pass": true,
       "freshReplay": true,
-      "ticks": 386,
-      "seconds": 3.216666666666658,
-      "catches": 6,
-      "crossed": false,
-      "flew": false,
-      "landedRouteDyno": false,
-      "longestFlight": 0,
+      "ticks": 924,
+      "seconds": 7.7000000000001725,
+      "catches": 11,
+      "crossed": true,
+      "flew": true,
+      "landedRouteDyno": true,
+      "longestFlight": 0.15,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.945498707659686,
-        "right": 0.9418086652264687
+        "left": 0.9219033548116083,
+        "right": 0.9029443211042981
       },
-      "overallReserve": 0.932401717076546,
+      "overallReserve": 0.8379619989108908,
       "config": {
         "controller": "motors"
       },

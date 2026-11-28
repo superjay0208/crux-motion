@@ -185,7 +185,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
         support("left", 0.59, dir * 0.08);
         support("right", 0.59, dir * 0.08);
       });
-      const swingTicks = opts.releaseTick ?? 21;
+      const swingTicks = opts.releaseTick ?? (dir > 0 ? 16 : 21);
       for (let t = 0; t < swingTicks && sim.state === "playing"; t++) {
         support("left", 0.24, -dir * 0.28);
         support("right", 0.24, -dir * 0.28);
@@ -248,8 +248,8 @@ export function pilot(index: number, opts: PilotOptions = {}) {
       });
       continue;
     }
-    if (!opts.skipDyno && index === 9 && hold.id === "move-1") {
-      const launch = sim.route.holds.find((h) => h.id === "move-0")!;
+    if (!opts.skipDyno && sim.route.dyno?.lateral && hold.id === sim.route.dyno.to) {
+      const launch = sim.route.holds.find((h) => h.id === sim.route.dyno!.from[0])!;
       matchHold(launch);
       swingDyno(hold);
       advance(30, () => {

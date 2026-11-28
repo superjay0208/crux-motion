@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T08:21:32.140Z",
+  "generatedAt": "2026-11-28T04:24:04.061Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -223,10 +223,10 @@
       "longestFlight": 0.12499999999999999,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9525563183060792,
-        "right": 0.9527748759682394
+        "left": 0.9514204365841353,
+        "right": 0.9515063605833133
       },
-      "overallReserve": 0.9428010597131603,
+      "overallReserve": 0.941392422461418,
       "config": {
         "controller": "anchors"
       },
@@ -237,19 +237,19 @@
       "name": "Vice Grip",
       "pass": true,
       "freshReplay": true,
-      "ticks": 302,
-      "seconds": 2.5166666666666604,
-      "catches": 6,
-      "crossed": false,
-      "flew": false,
-      "landedRouteDyno": false,
-      "longestFlight": 0,
+      "ticks": 539,
+      "seconds": 4.49166666666668,
+      "catches": 9,
+      "crossed": true,
+      "flew": true,
+      "landedRouteDyno": true,
+      "longestFlight": 0.12499999999999999,
       "undercling": false,
       "remainingReserve": {
-        "left": 0.9425912804777267,
-        "right": 0.9448475763179579
+        "left": 0.9204810041319601,
+        "right": 0.9240484680732134
       },
-      "overallReserve": 0.9588053110715137,
+      "overallReserve": 0.9215990651844675,
       "config": {
         "controller": "anchors"
       },

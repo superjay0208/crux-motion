@@ -39,7 +39,7 @@ const hints = [
   "Turn your palm up to scoop the inverted roof hold while your high hand opposes around the lip.",
   "Pick your beta: 2 fast high-drain Crimps up the left rail, or the 4-Jug endurance arc with a REST on the right.",
   "Match the offset launch bucket, build lateral swing, and launch a two-hand dyno across the wall.",
-  "Alternate sharp crimps with angled sidepull pinches — tilt your hand sideways on PULL holds.",
+  "Match LAUNCH on the right. Swing left, open both hands, and catch across the gap. Turn your palm sideways for the pinch above.",
   "Six-move king line: pinch off the ground, breathe on the REST jug, dyno the gap, and crimp to TOP.",
 ];
 const beats = [
@@ -52,8 +52,8 @@ const beats = [
   "B3 · Vertical Dyno",
   "B4 · Undercling Lip",
   "B4 · Dual Beta",
-  "B5 · Swing Dyno",
-  "B5 · Crimp + Sidepull Pinch",
+  "B5 · Rightward Dyno",
+  "B5 · Leftward Dyno",
   "B6 · Full Boulder",
 ];
 const difficulties = [
@@ -132,16 +132,18 @@ export const routes: Route[] = names.map((name, i) => {
       h.push(hold("move-5", 0.18, 2.12, "jug", { checkpoint: true, label: "R4" }));
       topOffset = 0.28;
       break;
-    case 9: // 10. Ricochet (B5 · Swing Dyno) — offset launch jug + lateral swing dyno across wall
-      dyno = { from: ["move-0", "move-0"], to: "move-1" };
+    case 9: // 10. Ricochet (B5 · Rightward Dyno) — offset launch jug + lateral swing dyno across wall
+      dyno = { from: ["move-0", "move-0"], to: "move-1", lateral: 1 };
       h.push(hold("move-0", -0.35, 1.44, "jug", { checkpoint: true, label: "LAUNCH", match: true, radius: 0.21 }));
-      h.push(hold("move-1", 0.32, 1.94, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.24 }));
+      h.push(hold("move-1", 0.56, 1.83, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.24 }));
       topOffset = 0.34;
       break;
-    case 10: // 11. Vice Grip (B5 · Crimp + Sidepull Pinch) — mixed crimps & angled sidepull pinches
+    case 10: // 11. Vice Grip (B5 · Leftward Dyno) — mixed crimps & angled sidepull pinches
       h.push(hold("move-0", -0.24, 1.42, "crimp", { checkpoint: true, label: "1" }));
-      h.push(hold("move-1", 0.27, 1.71, "pinch", { checkpoint: true, label: "PULL", direction: v(0.6, 0.8), radius: 0.16 }));
-      h.push(hold("move-2", -0.28, 2.01, "pinch", { checkpoint: true, label: "PULL", direction: v(-0.6, 0.8), radius: 0.16 }));
+      dyno = { from: ["move-1", "move-1"], to: "move-2", lateral: -1 };
+      h.push(hold("move-1", 0.36, 1.65, "jug", { checkpoint: true, label: "LAUNCH", match: true, radius: 0.19 }));
+      h.push(hold("move-2", -0.42, 1.83, "jug", { checkpoint: true, label: "CATCH", match: true, radius: 0.20 }));
+      h.push(hold("sidepull", -0.22, 2.13, "pinch", { checkpoint: true, label: "PULL", direction: v(-0.65, 0.76) }));
       h.push(hold("move-3", 0.22, 2.29, "crimp", { checkpoint: true, label: "4" }));
       break;
     case 11: // 12. The King Line (B6 · Full Boulder) — pinch start, REST jug, dyno gap, crimp top-out
@@ -170,7 +172,7 @@ export const routes: Route[] = names.map((name, i) => {
       ["start-l", "move-0", "move-1", "top"],
       ["start-r", "move-2", "move-3", "move-4", "move-5", "top"],
     ] : undefined,
-    revision: [4, 5, 6, 7, 9, 10, 11].includes(i) ? 2 : 1,
+    revision: i === 9 || i === 10 ? 3 : [4, 5, 6, 7, 9, 10, 11].includes(i) ? 2 : 1,
     name,
     subtitle: beats[i],
     hint: hints[i],

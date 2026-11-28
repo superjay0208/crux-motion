@@ -83,12 +83,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 84,
+                  "duration": 85,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:07.776Z",
+                  "startTime": "2026-11-28T04:27:46.011Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -117,12 +117,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 88,
+                  "duration": 103,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:07.878Z",
+                  "startTime": "2026-11-28T04:27:46.114Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +151,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 58,
+                  "duration": 295,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:07.974Z",
+                  "startTime": "2026-11-28T04:27:46.225Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -185,12 +185,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 66,
+                  "duration": 176,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:08.041Z",
+                  "startTime": "2026-11-28T04:27:46.527Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -219,12 +219,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 25,
+                  "duration": 23,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:08.117Z",
+                  "startTime": "2026-11-28T04:27:46.711Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -253,12 +253,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11,
+                  "duration": 84,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:08.151Z",
+                  "startTime": "2026-11-28T04:27:46.742Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -292,7 +292,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:08.169Z",
+                  "startTime": "2026-11-28T04:27:46.833Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -329,16 +329,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7350,
+                  "duration": 9331,
                   "errors": [],
                   "stdout": [
                     {
-                      "text": "Webcam preview (CSS pixels) {\n  standard: { x: \u001b[33m774.40625\u001b[39m, y: \u001b[33m56\u001b[39m, width: \u001b[33m446\u001b[39m, height: \u001b[33m273.59375\u001b[39m },\n  enlarged: { x: \u001b[33m633.609375\u001b[39m, y: \u001b[33m56\u001b[39m, width: \u001b[33m586.796875\u001b[39m, height: \u001b[33m388.796875\u001b[39m },\n  mobile: { x: \u001b[33m17.546875\u001b[39m, y: \u001b[33m519.109375\u001b[39m, width: \u001b[33m352.90625\u001b[39m, height: \u001b[33m264.671875\u001b[39m }\n}\n"
+                      "text": "Webcam preview (CSS pixels) {\n  standard: { x: \u001b[33m788.203125\u001b[39m, y: \u001b[33m56\u001b[39m, width: \u001b[33m432.203125\u001b[39m, height: \u001b[33m273.59375\u001b[39m },\n  enlarged: { x: \u001b[33m647.40625\u001b[39m, y: \u001b[33m56\u001b[39m, width: \u001b[33m573\u001b[39m, height: \u001b[33m388.796875\u001b[39m },\n  mobile: { x: \u001b[33m17.546875\u001b[39m, y: \u001b[33m519.109375\u001b[39m, width: \u001b[33m352.90625\u001b[39m, height: \u001b[33m264.671875\u001b[39m }\n}\n"
                     }
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:08.204Z",
+                  "startTime": "2026-11-28T04:27:46.873Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -375,12 +375,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 799,
+                  "duration": 898,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:15.835Z",
+                  "startTime": "2026-11-28T04:27:56.523Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -409,12 +409,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 617,
+                  "duration": 983,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:16.643Z",
+                  "startTime": "2026-11-28T04:27:57.440Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -443,12 +443,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3524,
+                  "duration": 4509,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:17.270Z",
+                  "startTime": "2026-11-28T04:27:58.438Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -462,7 +462,7 @@
           "column": 1
         },
         {
-          "title": "settings modal toggles Assisted climb, Personal best ghost, and Practice Hand-Anchors with WASD swing/pull",
+          "title": "settings modal toggles Assisted climb, and Practice Hand-Anchors with WASD swing/pull",
           "ok": true,
           "tags": [],
           "tests": [
@@ -477,12 +477,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2221,
+                  "duration": 2306,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:20.812Z",
+                  "startTime": "2026-11-28T04:28:02.967Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -490,7 +490,7 @@
               "status": "expected"
             }
           ],
-          "id": "a8475ef9564cfbc88065-e1426ad890f01b335527",
+          "id": "a8475ef9564cfbc88065-8800db3bc896a78b7f89",
           "file": "gameplay.spec.ts",
           "line": 317,
           "column": 1
@@ -511,12 +511,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 463,
+                  "duration": 505,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:23.043Z",
+                  "startTime": "2026-11-28T04:28:05.291Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -526,7 +526,7 @@
           ],
           "id": "a8475ef9564cfbc88065-f578ad5ef7b45f91d4e9",
           "file": "gameplay.spec.ts",
-          "line": 407,
+          "line": 401,
           "column": 3
         },
         {
@@ -545,12 +545,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 486,
+                  "duration": 517,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:23.514Z",
+                  "startTime": "2026-11-28T04:28:05.809Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -560,7 +560,7 @@
           ],
           "id": "a8475ef9564cfbc88065-20155ff8ed15754e1d86",
           "file": "gameplay.spec.ts",
-          "line": 407,
+          "line": 401,
           "column": 3
         },
         {
@@ -579,12 +579,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 494,
+                  "duration": 556,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:24.009Z",
+                  "startTime": "2026-11-28T04:28:06.340Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -594,7 +594,7 @@
           ],
           "id": "a8475ef9564cfbc88065-faf95ff07093d108abde",
           "file": "gameplay.spec.ts",
-          "line": 407,
+          "line": 401,
           "column": 3
         },
         {
@@ -613,12 +613,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3640,
+                  "duration": 5265,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:24.510Z",
+                  "startTime": "2026-11-28T04:28:06.910Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -628,7 +628,7 @@
           ],
           "id": "a8475ef9564cfbc88065-7889a93c0342341914c4",
           "file": "gameplay.spec.ts",
-          "line": 440,
+          "line": 434,
           "column": 1
         },
         {
@@ -647,12 +647,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4165,
+                  "duration": 3422,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-27T08:22:28.158Z",
+                  "startTime": "2026-11-28T04:28:12.188Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -662,7 +662,7 @@
           ],
           "id": "a8475ef9564cfbc88065-4924a094870db2e1141f",
           "file": "gameplay.spec.ts",
-          "line": 499,
+          "line": 493,
           "column": 1
         }
       ]
@@ -670,8 +670,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-27T08:22:06.699Z",
-    "duration": 26004.843,
+    "startTime": "2026-11-28T04:27:44.559Z",
+    "duration": 31730.078,
     "expected": 17,
     "skipped": 0,
     "unexpected": 0,

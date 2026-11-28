@@ -273,6 +273,8 @@ export class Simulation {
         ? Math.max(locked.charge, this.dynoCharge)
         : this.dynoCharge;
       const launchVec = locked ? { ...locked.vec } : { ...this.dynoVector };
+      const direction = this.route.dyno?.lateral;
+      if (direction && launchVec.x * direction < 0.38) this.leftFromMarkedHolds = false;
       const launchSource = locked ? locked.source : this.dynoSource;
       const sag = locked ? Math.max(0, locked.comY - this.rig.com().y) : 0;
       this.pendingDyno = null;
@@ -1114,6 +1116,7 @@ export class Simulation {
     const transfer = this.route.dyno;
     if (transfer) {
       const from = this.route.holds.find(h => h.id === transfer.from[0])!;
+      if (transfer.lateral) return `Swing ${transfer.lateral > 0 ? "right" : "left"} from ${from.label} to CATCH`;
       return `Dyno from ${from.label} to CATCH`;
     }
     if (this.route.goal === "cross") return "Cross arms while supported";
