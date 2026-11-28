@@ -2,13 +2,13 @@
 
 ## Freerider chapter release
 
-The local release was packaged at `2026-11-28T07:09:12.904Z` with source hash `850a2e60f12dcf4c919b0a0aa2b70559bb376aea4f8be12feb4a9f5aaee54f00`. The Pages workflow rebuilds from the pushed commit on Linux.
+The local release was packaged at `2026-11-28T09:28:26.472Z` with source hash `1ae11f5bcf3fe6ab09021c98082a74cbf6946e2c3eb45dbd6e127b2a7ff4873c`. The Pages workflow rebuilds from the pushed commit on Linux.
 
 | Check | Result |
 | --- | --- |
-| Unit and physics | All 132 passed, including three attempts that matched TOP after skipping the required dyno and a Ricochet launch from the wrong hold pair. [Unit results](unit-results.json) |
+| Unit and physics | All 134 passed, including three attempts that matched TOP after skipping the required dyno and a Ricochet launch from the wrong hold pair. [Unit results](unit-results.json) |
 | Campaign | Both controllers cleared all 17 boulders and reproduced every run in a fresh simulation. The four dyno routes earned their marked transfer in each controller. [Hand anchors](campaign-results.json) · [Joint motors](motor-campaign-results.json) |
-| Browser | All 18 Edge checks passed. The Freerider map advances during the recorded climb and resets on retry. The mobile atlas opens the three original sectors with reduced motion and the route selected in the atlas opens in Practice. On a 1280 × 720 viewport the camera panel measured 432 × 274 pixels by default and 573 × 389 when enlarged. Both the video and the tracking overlay retained the full image. On a 390 × 844 viewport a generated 4:3 feed fit below the wall. [Browser results](web-results.json) |
+| Browser | All 19 Edge checks passed. A synthetic detector stream drives a start, fall, two-fist retry and second start on Freeblast Slab through the camera entry point. The Freerider map advances during the recorded climb and resets on retry. The mobile atlas opens the three original sectors with reduced motion and the route selected in the atlas opens in Practice. On a 1280 × 720 viewport the camera panel measured 432 × 274 pixels by default and 573 × 389 when enlarged. Both the video and the tracking overlay retained the full image. On a 390 × 844 viewport a generated 4:3 feed fit below the wall. [Browser results](web-results.json) |
 | Framing on previous recordings | Across six recordings, 1,829 distinct active-play frames contained two detected hands. Both hands passed the previous geometric return check in 1,571 frames (85.9%). The new wrist guide accepted 1,740 (95.1%). This count excludes frames with missing hands and measures geometry only. Grip recognition, tracking quality, and a steady return are separate checks. |
 
 The five Freerider problems require all marked catches. The new regression covers touching TOP before completing the circuit. [Monster Offwidth gameplay](screenshots/freerider-monster.jpg)

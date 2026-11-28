@@ -106,6 +106,8 @@ export class Simulation {
   frames: Replay["frames"] = [];
   private lastInput: Inputs | null = null;
   lastCause = "";
+  private activeBranch?: string[];
+  catchFeedback?: { side: Hand; tick: number; message: string };
   private recentReleases: { id: string; tick: number }[] = [];
   private launchHolds = new Set<string>();
   private leftFromMarkedHolds = false;
@@ -367,6 +369,9 @@ export class Simulation {
     this.contacts[side] = contact;
     if (!start) {
       this.catchCount++;
+      if (this.catchFeedback?.side === side) this.catchFeedback = undefined;
+      if (hold.checkpoint && this.route.topoBranches)
+        this.activeBranch = this.route.topoBranches.find(branch => branch.includes(hold.id));
       if (hold.checkpoint || hold.finish) this.visited.add(hold.id);
       if (hold.direction.y < -0.5) this.undercling = true;
       if (this.rig instanceof AnchorRig) this.rig.onCatch(preVel);
@@ -441,21 +446,16 @@ export class Simulation {
     c.joint.broad = c.hold.kind === "jug" && c.hold.direction.y > 0.5;
     c.joint.setMaxForce(Math.hypot(c.joint.normal, c.joint.tangent));
   }
-  private eligible(side: Hand, hold: Hold) {
+  private catchBlock(side: Hand, hold: Hold) {
     const i = this.input[side];
-    return (
-      i.quality &&
-      i.ready &&
-      this.gripMatches(i.grip, hold.kind) &&
-      (hold.direction.y >= -0.5 || i.orientation === "down") &&
-      (this.assisted ||
-        Math.abs(hold.direction.x) < 0.5 ||
-        i.orientation === "side") &&
-      !(
-        this.contacts[side === "left" ? "right" : "left"]?.hold.id ===
-          hold.id && !hold.match
-      )
-    );
+    if (!i.quality || !i.ready) return "unready";
+    if (this.contacts[side === "left" ? "right" : "left"]?.hold.id === hold.id && !hold.match)
+      return "occupied";
+    if (!this.gripMatches(i.grip, hold.kind)) return "shape";
+    if (hold.direction.y < -0.5 && i.orientation !== "down") return "undercling";
+    if (!this.assisted && Math.abs(hold.direction.x) >= 0.5 && i.orientation !== "side")
+      return "sidepull";
+    return null;
   }
   private acquire(side: Hand, from: V, to: V) {
     if (
@@ -475,6 +475,7 @@ export class Simulation {
         dist(a.p, requested) - dist(b.p, requested) || a.id.localeCompare(b.id),
     );
     let recordedFlyby = false;
+    let reportedMiss = false;
     for (const hold of candidates) {
       const center = hold.match
         ? add(hold.p, v(side === "left" ? -0.09 : 0.09, 0))
@@ -511,7 +512,8 @@ export class Simulation {
         this.tick - this.flybyHold[side]!.tick <= COYOTE_CATCH_TICKS
       )
         continue;
-      const eligible = this.eligible(side, hold);
+      const block = this.catchBlock(side, hold);
+      const eligible = block === null;
       if (
         airborne &&
         nonLaunchHold &&
@@ -539,11 +541,15 @@ export class Simulation {
       const endTol = (dynoGrace > 0 ? 0.11 : 0.08) + assist;
       if (dist(center, point) > sweepTol || dist(to, point) > endTol) continue;
       if (!eligible) {
-        if (this.input[side].ready)
-          this.lastCause =
-            hold.direction.y < -0.5
-              ? "Turn your palm up to scoop"
-              : `Use ${hold.kind} grip`;
+        if (!reportedMiss && block && block !== "unready") {
+          const message = block === "occupied" ? "Choose a free hold"
+            : block === "undercling" ? "Turn palm up for the undercling"
+            : block === "sidepull" ? "Turn palm sideways for the sidepull"
+            : `Use a ${hold.kind} grip`;
+          this.lastCause = message;
+          this.catchFeedback = { side, tick: this.tick, message };
+          reportedMiss = true;
+        }
         continue;
       }
       const delta = sub(to, center),
@@ -571,7 +577,7 @@ export class Simulation {
         : flyby.hold.radius;
       if (
         this.slippedHold[side] !== flyby.hold.id &&
-        this.eligible(side, flyby.hold) &&
+        this.catchBlock(side, flyby.hold) === null &&
         dist(to, flyCenter) <= flyRadius + (anchored ? 0.15 : 0.12)
       ) {
         const delta = sub(to, flyCenter);
@@ -1132,13 +1138,26 @@ export class Simulation {
         const pair = hands.map(side => this.contacts[side]?.hold.id);
         const target = this.onLaunchHolds() || (this.leftFromMarkedHolds && this.dynoLaunch) ? to :
           from.find(id => !pair.includes(id)) ?? from[0];
-        return route.holds.find(h => h.id === target);
+        const launchIndex = route.holds.findIndex(h => h.id === target);
+        if (from.includes(target) && !this.visited.has(target) && !pair.includes(target)) {
+          const approach = route.holds.slice(0, launchIndex).find(h => h.checkpoint && !this.visited.has(h.id));
+          if (approach) return approach;
+        }
+        return route.holds[launchIndex];
       }
-      if (route.goal === "undercling") return route.holds.find(h => h.direction.y < -0.5);
+      if (route.goal === "undercling") return route.holds.find(h => h.checkpoint && (!this.visited.has(h.id) || h.direction.y < -0.5));
       if (route.goal === "cross") return route.holds.find(h => h.checkpoint);
     }
     const finish = route.holds.find(h => h.finish);
     if (this.objectiveMet && hands.some(side => this.contacts[side]?.hold.finish)) return finish;
+    if (this.activeBranch) {
+      // Crossing to a higher rung commits to that line; skipped lower rungs are optional.
+      const branch = this.activeBranch;
+      let next = 1;
+      for (let i = 1; i < branch.length - 1; i++)
+        if (this.visited.has(branch[i])) next = i + 1;
+      return route.holds.find(h => h.id === branch[next]) ?? finish;
+    }
     return route.holds.find(h => h.checkpoint && !this.visited.has(h.id)) ?? finish;
   }
   replay(): Replay {

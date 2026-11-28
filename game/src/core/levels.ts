@@ -249,3 +249,11 @@ export const gripCues: Record<Grip, string> = {
   release: "Let go · fingers straight and spread",
   unknown: "Hold a clear shape in view",
 };
+
+
+export function holdAction(hold: Hold, assisted = false) {
+  if (hold.direction.y < -0.5) return "Undercling · palm up";
+  const grip = gripNames[hold.kind];
+  if (Math.abs(hold.direction.x) >= 0.5 && !assisted) return grip + " · palm sideways";
+  return grip;
+}

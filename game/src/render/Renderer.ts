@@ -7,6 +7,7 @@ import {
   type SimEvent,
 } from "../core/types";
 import { v, add, sub, mul, clamp, dist, ik, type V } from "../core/math";
+import { holdAction } from "../core/levels";
 import { FollowCamera } from "./FollowCamera";
 import { drawTopo, sectors } from "./Topo";
 
@@ -331,10 +332,29 @@ export class Renderer {
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#f4efe6";
-      ctx.font = '700 11px "BarlowCondensed", "Fredoka", sans-serif';
+      // Place the target caption beside the stone, clear of the route above it.
+      const action = nextHold.finish ? "MATCH TOP" : "NEXT";
+      const caption = action + "  /  " + holdAction(nextHold, s.assisted).toUpperCase();
+      ctx.font = '700 12px "BarlowCondensed", sans-serif';
+      const width = Math.ceil(ctx.measureText(caption).width) + 14;
+      const right = p.x + r + 10;
+      const left = p.x - r - 10 - width;
+      const useRight = left < 6 || (p.x >= this.w / 2 && right + width <= this.w - 6);
+      const x = clamp(useRight ? right : left, 6, this.w - width - 6);
+      const y = clamp(p.y - 11, 38, this.h - 48);
+      ctx.beginPath();
+      ctx.moveTo(p.x + (useRight ? r : -r), p.y);
+      ctx.lineTo(useRight ? x : x + width, y + 10);
+      ctx.strokeStyle = "#dfcfab";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#303d36";
+      ctx.fillRect(x, y, width, 20);
+      ctx.fillStyle = "#e5bc78";
+      ctx.fillRect(useRight ? x : x + width - 2, y, 2, 20);
+      ctx.fillStyle = "#fff3d6";
       ctx.textAlign = "center";
-      ctx.fillText("NEXT", p.x, p.y - r - 16);
+      ctx.fillText(caption, x + width / 2, y + 14);
     }
 
     // 7. Airborne COM chalk/momentum trail

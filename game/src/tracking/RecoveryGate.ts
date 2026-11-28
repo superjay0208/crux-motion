@@ -1,5 +1,6 @@
 /** Fresh, settled camera observations are required; elapsed wall time alone never resumes play. */
 export class RecoveryGate {
+  constructor(private readonly dwellMs = 700) {}
   active = false;
   reason = "";
   private since: number | null = null;
@@ -24,7 +25,7 @@ export class RecoveryGate {
     this.sequence = sequence;
     this.lastSample = now;
     this.since ??= now;
-    this.progress = Math.min(1, (now - this.since) / 700);
+    this.progress = Math.min(1, (now - this.since) / this.dwellMs);
     return this.progress >= 1;
   }
   cancel() {

@@ -51,3 +51,36 @@ describe("marked dyno routes", () => {
     expect(s.state).toBe("playing");
   });
 });
+
+describe("live hold guidance", () => {
+  it("follows the jug branch to TOP after the first right-hand choice", () => {
+    const replay = pilot(8, { controller: "anchors" }).replay();
+    const sim = new Simulation(routes[8], "review", "anchors");
+    sim.start();
+    let frame = 0;
+    const cues = new Set<string>();
+    while (sim.state === "playing" && sim.tick < replay.duration) {
+      if (replay.frames[frame]?.tick === sim.tick) sim.setInput(replay.frames[frame++].input);
+      sim.step();
+      if (sim.visited.has("move-2")) cues.add(sim.nextHold!.id);
+    }
+    expect([...cues]).toEqual(["move-3", "move-4", "move-5", "top"]);
+  });
+
+  it("reports the palm correction when a Pinch reaches the first offwidth sidepull", () => {
+    const replay = pilot(14, { controller: "anchors" }).replay();
+    const sim = new Simulation(routes[14], "review", "anchors");
+    sim.start();
+    let frame = 0;
+    while (!sim.catchFeedback && sim.tick < replay.duration && sim.state === "playing") {
+      if (replay.frames[frame]?.tick === sim.tick) {
+        const input = structuredClone(replay.frames[frame++].input);
+        input.left.orientation = input.right.orientation = "up";
+        sim.setInput(input);
+      }
+      sim.step();
+    }
+    expect(sim.catchFeedback?.message).toContain("palm sideways");
+    expect(sim.visited.has("left-lip")).toBe(false);
+  });
+});

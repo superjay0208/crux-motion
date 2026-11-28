@@ -2502,3 +2502,9 @@ dialog :is(.setting-row button,select,.topo-card,.secondary,.route-card) {
 .fr-chapter strong { font:400 22px/1 "Bebas Neue",sans-serif; }
 .fr-chapter small { font-size:11px; }
 .fr-history { color:#fff1d4; font-size:clamp(11px, 1vw, 15px); max-width:48ch; line-height:1.35; }
+
+#retry-gesture { margin: 12px auto 4px; max-width: 28ch; font-size: 13px; }
+#retry-gesture::after {
+  content: ""; display: block; height: 3px; margin: 6px auto 0;
+  background: linear-gradient(to right, #526c4b var(--retry-progress, 0%), #cdbf9f 0);
+}

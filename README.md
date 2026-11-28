@@ -11,6 +11,8 @@ Crux Motion is a local and browser-hosted camera-controlled 2D bouldering game. 
 
 The webcam preview shows the full camera image and can expand during play. Seven boulders have new layouts. Cross-Body requires crossing your arms while hanging, Under the Roof requires a palm-up undercling, and Launchpad, Ricochet, Vice Grip, and The King Line require a marked two-hand dyno before matching TOP. The first four boulders teach the basic grips and reaches. [Control and route checks](validation/REPORT.md)
 
+The marker beside the next hold names the grip and palm angle. After a camera fall, hold two Jug fists near your chest until the retry bar fills, then keep them visible through the countdown. The results buttons remain available for reviewing or saving the attempt. Local test recordings retain their original result screen.
+
 ## Freerider on El Capitan
 
 Five upper-body boulders follow landmarks from Alex Honnold’s June 3, 2017 ascent. Freeblast Slab bends back left across small edges. Hollow Flake drops into a traverse, Monster Offwidth alternates opposing pinches, the Boulder Problem translates the kick into a wide hand transfer, and Enduro Corner strings together six catches. Touch every marked hold and match TOP to finish each section. The right-hand schematic highlights the active landmark. Its ring advances with each new hold and reaches the end of the segment on completion. Coordinates and grips are game adaptations. [Start Freeblast Slab](https://superjay0208.github.io/crux-motion/?route=motion-13) · [Honnold’s account and annotated wall photograph](https://publications.americanalpineclub.org/articles/13201214748/Freerider)

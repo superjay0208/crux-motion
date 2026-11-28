@@ -2,7 +2,7 @@ import "./style.css";
 import { Simulation } from "./core/Simulation";
 import { AnchorRig } from "./core/AnchorRig";
 import { validateReplay } from "./core/replay";
-import { routes, gripNames, gripCues } from "./core/levels";
+import { routes, gripNames, gripCues, holdAction } from "./core/levels";
 import {
   hands,
   initialInputs,
@@ -152,12 +152,14 @@ let isReview = false;
 let checkpointPractice = false;
 const startGate = new HandsFreeGate();
 const recoveryGate = new RecoveryGate();
+const retryGate = new RecoveryGate(1400);
 const inputProtection = new InputProtection();
 const calibrationGate = new HandsFreeGate(3000, 300);
 let calibrationCaptureStart: number | null = null;
 let lastCalibrationSequence = -1;
 let calibrationCounts = { left: 0, right: 0 };
 function cancelHandsFree() {
+  retryGate.cancel();
   startGate.cancel();
   recoveryGate.cancel();
   calibrationGate.cancel();
@@ -1130,6 +1132,31 @@ function renderCameraStart(now: number) {
   }
   el("start-camera-settings").classList.toggle("hidden", camera.ready);
 }
+function canGestureRetry() {
+  return mode === "camera" && sim.state === "fallen" && camera.ready &&
+    !isReview && !lab && !testRecorder.active && !document.hidden &&
+    document.hasFocus() && !el<HTMLDialogElement>("modal").open;
+}
+function updateGestureRetry(now: number) {
+  const prompt = document.getElementById("retry-gesture");
+  if (!prompt) return;
+  const enabled = canGestureRetry();
+  prompt.hidden = !enabled;
+  if (!enabled) {
+    retryGate.cancel();
+    return;
+  }
+  if (!retryGate.active) retryGate.arm("Retry");
+  const observed = camera.observation;
+  const ready = !!observed && now - observed.t <= camera.maxFrameAgeMs &&
+    hands.every(side => camera.currentInput?.[side].quality && camera.resetSafe[side] &&
+      camera.grips[side] === "jug" && camera.recognition[side].candidate === "jug");
+  if (retryGate.update(now, observed?.sequence ?? -1, ready)) {
+    retryRoute(index);
+    return;
+  }
+  prompt.style.setProperty("--retry-progress", Math.round(retryGate.progress * 100) + "%");
+}
 function updateCameraStart(now: number) {
   if (
     mode !== "camera" ||
@@ -2078,6 +2105,13 @@ function overlay() {
       renderFrontBoulderGrid();
     }
     out.innerHTML = `<div class="overlay-card"><span class="eyebrow">${isReview ? "BETA REVIEW" : sim.state === "finished" ? `${sim.route.difficulty} · PROBLEM SENT!` : "OFF THE WALL"}</span><h2>${sim.state === "finished" ? "Top matched." : "Back on the mat."}</h2><p>${sim.state === "finished" ? `${sim.catchCount} catches · ${sim.time.toFixed(1)} seconds${sim.longestFlight >= 0.08 ? ` · ${sim.longestFlight.toFixed(2)}s flight` : ""}${sim.apexCatchCount ? ` · ${sim.apexCatchCount} apex` : ""}` : sim.lastCause || "Shake out your hands, read the holds, and commit to the pull."}${isReview ? " · Review does not change your progress." : ""}</p><button class="primary" id="result-main">${isReview ? "Back to your climb" : sim.state === "finished" && index < routes.length - 1 ? "Next boulder →" : "Try again ↻"}</button><div class="result-links"><button id="review">Review attempt</button>${lastCheckpoint && !isReview ? '<button id="checkpoint">Practice last catch</button>' : ""}<button id="save-replay">Save replay</button></div></div>`;
+    if (mode === "camera" && sim.state === "fallen" && !isReview && !lab) {
+      const prompt = document.createElement("p");
+      prompt.id = "retry-gesture";
+      prompt.textContent = "Hold two Jug fists near your chest to retry.";
+      prompt.hidden = !canGestureRetry();
+      el("result-main").after(prompt);
+    }
     el("result-main").onclick = () =>
       retryRoute(
         !isReview && sim.state === "finished" && index < routes.length - 1 ? index + 1 : index,
@@ -2261,22 +2295,31 @@ function hud() {
         ?.classList.toggle("active", activeClass === cls);
     }
   }
-  if (!lab && !isReview && mode === "camera") {
-    const atTop = hands.some((side) => sim.contacts[side]?.hold.finish);
+  if (!lab && !isReview && mode !== "intro" && sim.state === "playing") {
     const next = sim.nextHold;
-    if (next) {
-      const free = hands.find((side) => !sim.contacts[side]);
-      const support = hands.find((side) => sim.contacts[side]);
-      text(
-        "hint",
-        sim.objectiveCue
-          ? `${sim.objectiveCue}. ${sim.route.hint}`
-          : atTop
-          ? "TOP reached. Match the other hand on TOP to finish. Intermediate holds may be skipped."
-          : !free
-            ? `Next: ${next.label === "TOP" ? "TOP · match both hands" : `hold ${next.label}`} · ${next.direction.y < -0.5 ? "Undercling" : gripNames[next.kind]}. Open one hand, reach a little and close. Lower the supporting fist a few centimetres to pull up. Recenter · C keeps grips safe.`
-            : `Move your ${free} hand a little toward ${next.label === "TOP" ? "TOP" : `hold ${next.label}`} and form ${next.direction.y < -0.5 ? "Undercling" : gripNames[next.kind]}. ${support ? `Lower your ${support} fist a few centimetres to pull. Stay within the camera view.` : "Reach and close to catch."}`,
-      );
+    const miss = sim.catchFeedback;
+    if (miss && !sim.contacts[miss.side] && sim.tick - miss.tick < 100) {
+      const turn = mode === "practice" && miss.message.startsWith("Turn palm") ? " · O turns palm" : "";
+      text("hint", (miss.side === "left" ? "Left" : "Right") + " hand · " + miss.message + turn);
+    } else if (next) {
+      const free = hands.filter(side => !sim.contacts[side]);
+      const dyno = sim.route.dyno;
+      let instruction: string;
+      if (dyno && !sim.landedRouteDyno && next.id === dyno.to && free.length === 0) {
+        const direction = dyno.lateral ? (dyno.lateral > 0 ? "Swing right" : "Swing left") : "Pull up";
+        instruction = sim.dynoReady ? "Release both hands now." : direction + " until DYNO READY.";
+      } else if (free.length === 2) {
+        instruction = "Reach and close to catch.";
+      } else if (next.finish) {
+        instruction = "Bring both hands to TOP and hold.";
+      } else if (dyno?.from.includes(next.id) && dyno.from[0] === dyno.from[1]) {
+        instruction = "Match both hands here to set up the launch.";
+      } else if (free.length === 1) {
+        instruction = "Reach with your " + free[0] + " hand.";
+      } else {
+        instruction = "Open one hand, reach, then close.";
+      }
+      text("hint", (next.label || "Next") + " · " + holdAction(next, sim.assisted) + ". " + instruction);
     }
   }
   for (const side of hands) {
@@ -2466,6 +2509,7 @@ function frame(t: number) {
     }
   }
   updateCalibration(t);
+  if (sim.state === "fallen") updateGestureRetry(t);
   updateCameraStart(t);
   if (mode !== "intro" && !review) sim.setInput(inputs);
   const liveFocusAllowed =
