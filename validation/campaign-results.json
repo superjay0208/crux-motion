@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T09:50:55.398Z",
+  "generatedAt": "2026-11-28T19:52:45.526Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -414,6 +414,55 @@
       "config": {
         "controller": "anchors",
         "skipDyno": true
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-19",
+      "name": "Switchback",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 335,
+      "seconds": 2.7916666666666594,
+      "catches": 5,
+      "crossed": false,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "handSwap": "right",
+      "deadpoints": 1,
+      "remainingReserve": {
+        "left": 0.9765600034673857,
+        "right": 0.9615505467748805
+      },
+      "overallReserve": 0.9604030436589278,
+      "config": {
+        "controller": "anchors",
+        "handoff": "deadpoint"
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-20",
+      "name": "Granite Lip",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 268,
+      "seconds": 2.233333333333328,
+      "catches": 5,
+      "crossed": true,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9568135297632527,
+        "right": 0.9623237551883703
+      },
+      "overallReserve": 0.9651626997562758,
+      "config": {
+        "controller": "anchors"
       },
       "controller": "anchors"
     }

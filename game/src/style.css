@@ -903,6 +903,12 @@ footer {
   grid-template-columns: 1fr;
   gap: 4px;
 }
+.gesture-bars.with-sloper {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.gesture-bar[data-gesture-class="sloper"] i {
+  background: #c9b9d0;
+}
 
 .gesture-bar,
 .gesture-bars > div {
@@ -2520,6 +2526,14 @@ dialog :is(.setting-row button,select,.topo-card,.secondary,.route-card) {
 .undertow-print figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-top: 5px; font-size: 11px; color: #45493e; }
 .undertow-print figcaption span:first-child { color: #345b52; }
 .undertow-print figcaption span:nth-child(2) { color: #8f4027; }
+.switchback-print { margin: 10px 0 12px; color: #4b5047; }
+.switchback-print figcaption {
+  display: grid;
+  gap: 3px;
+  margin-top: 6px;
+  font: 700 13px/1.25 "BarlowCondensed", sans-serif;
+}
+.switchback-print strong { color: #355748; }
 
 #freerider-map[data-hollow-complete="true"] .fr-line[data-section="motion-14"] {
   stroke: #3e725d; stroke-width: 3;

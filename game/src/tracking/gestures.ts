@@ -91,7 +91,7 @@ export function features(points: Landmark[], width = 1, height = 1): Features {
 export const validFeatures = (f: Features | undefined): f is Features =>
   !!f && f.length >= 10 && f.every(Number.isFinite);
 export type Prototypes = Partial<
-  Record<Grip, { mean: Features; spread: Features }>
+  Record<keyof ClassScores, { mean: Features; spread: Features }>
 >;
 export function prototype(samples: Features[]) {
   const mean = samples[0].map(
@@ -117,7 +117,7 @@ export function classify(
   if (!validFeatures(f)) return { grip: "unknown", score: 0, classes: { jug: 0, crimp: 0, pinch: 0, release: 0 } };
   const fallback = geometricGrip(f);
   const entries = Object.entries(prototypes) as [
-    Grip,
+    keyof ClassScores,
     { mean: Features; spread: Features },
   ][];
   const usable = entries.filter(
@@ -148,15 +148,13 @@ export function classify(
     ) {
       const winner = ranked[0].grip;
       const merged = { ...fallback.classes };
-      if (winner !== "unknown")
-        merged[winner] = Math.max(merged[winner], ranked[0].score);
+      merged[winner] = Math.max(merged[winner], ranked[0].score);
       return { ...ranked[0], classes: merged };
     }
     const sticky = ranked.find((r) => r.grip === previous);
     if (sticky && sticky.score > 0.5 && ranked[0].score - sticky.score < 0.08) {
       const merged = { ...fallback.classes };
-      if (sticky.grip !== "unknown")
-        merged[sticky.grip] = Math.max(merged[sticky.grip], sticky.score);
+      merged[sticky.grip] = Math.max(merged[sticky.grip], sticky.score);
       return { ...sticky, classes: merged };
     }
     // Finishing only some calibration steps must not disable every untrained grip.
@@ -172,6 +170,22 @@ export function classify(
   return fallback;
 }
 export type ClassScores = Record<"jug" | "crimp" | "pinch" | "release", number>;
+
+/** Opt-in Sloper trial. Coherent, shallow curvature and close fingers distinguish a drape. */
+export function curvedSloper(f: Features, found: { grip: Grip; score: number }): typeof found {
+  if (f.length < 18 || (found.grip !== "unknown" && found.grip !== "release")) return found;
+  const pip = f.slice(0, 4);
+  const distal = f.slice(10, 14);
+  const relaxedCurve = pip.filter((bend, i) =>
+    bend >= 0.034 && bend <= 0.21 && distal[i] >= 0.03 && distal[i] <= 0.20,
+  ).length >= 3;
+  if (relaxedCurve && f[8] < 1.25 && Math.min(f[9], f[18] ?? 1) >= 0.44)
+    return { grip: "sloper", score: 0.88 };
+  // A partly curled, closed fan remains uncertain until straightened or cupped.
+  if (found.grip === "release" && f[8] < 1.25 && pip.filter(bend => bend >= 0.034).length >= 2)
+    return { grip: "unknown", score: 0.25 };
+  return found;
+}
 
 const ramp = (e0: number, e1: number, x: number) =>
   clamp((x - e0) / (e1 - e0), 0, 1);
@@ -325,7 +339,7 @@ export class GestureLatch {
       this.frames = 1;
     } else this.frames++;
     const isCatchGrip =
-      grip === "jug" || grip === "crimp" || grip === "pinch";
+      grip === "jug" || grip === "crimp" || grip === "pinch" || grip === "sloper";
     const instantCatch =
       (this.grip === "release" || this.grip === "unknown") &&
       isCatchGrip &&

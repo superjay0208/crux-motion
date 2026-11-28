@@ -12,7 +12,9 @@ export function handShape(
       ? [65, 100, 60]
       : grip === "crimp"
         ? [8, 85, 15]
-        : [0, 0, 0];
+        : grip === "sloper"
+          ? [16, 16, 16]
+          : [0, 0, 0];
   const p: Landmark[] = Array.from({ length: 21 }, () => ({ ...wrist, z: 0 }));
   const positions = [-0.5, -0.16, 0.18, 0.5],
     bases = [1.1, 1.25, 1.17, 1.0];

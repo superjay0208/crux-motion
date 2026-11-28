@@ -2,7 +2,7 @@ import { World, Vec2 } from "planck";
 import { Rig } from "./Rig";
 import { AnchorRig } from "./AnchorRig";
 import { GripConstraint } from "./GripConstraint";
-import { add, sub, mul, len, dist, closest, clamp, v, type V } from "./math";
+import { add, sub, mul, dot, len, dist, closest, clamp, v, type V } from "./math";
 import {
   hands,
   initialInputs,
@@ -14,7 +14,9 @@ import {
   type Route,
   type SimEvent,
   type Replay,
+  type ReplayFrame,
   gripFits,
+  holdPatch,
 } from "./types";
 const armEqual = (a?: ArmMotion, b?: ArmMotion) =>
   a === b ||
@@ -31,6 +33,7 @@ const intentEqual = (a: Intent, b: Intent) =>
   a.ready === b.ready &&
   a.orientation === b.orientation &&
   a.quality === b.quality &&
+  a.gripObserved === b.gripObserved &&
   a.bend === b.bend &&
   armEqual(a.arm, b.arm);
 const inputsEqual = (a: Inputs, b: Inputs) =>
@@ -41,6 +44,7 @@ const cloneIntent = (i: Intent): Intent => ({
   ready: i.ready,
   orientation: i.orientation,
   quality: i.quality,
+  ...(i.gripObserved === undefined ? {} : { gripObserved: i.gripObserved }),
   bend: i.bend,
   ...(i.arm
     ? {
@@ -65,6 +69,14 @@ type Contact = {
   drift: number;
   wrong: number;
   load: number;
+  sloperTime: number;
+  sloperWarning?: -1 | 1;
+};
+type SupportedRise = {
+  contact: Contact;
+  lowY: number;
+  peakSpeed: number;
+  lastRise: number;
 };
 const DYNO_RING_TICKS = 60;
 const DYNO_STAGGER_TICKS = 34;
@@ -92,7 +104,13 @@ export class Simulation {
   longestFlight = 0;
   finishDwell = 0;
   catchCount = 0;
-  readonly catchLine: string[] = [];
+  readonly catchLine: { holdId: string; hand: Hand; p: V }[] = [];
+  handSwap: Hand | null = null;
+  deadpoints = 0;
+  curvedSloper = false;
+  private railReceiver?: Hand;
+  private supportedRise?: SupportedRise;
+  private supportResetPending = false;
   apexCatchCount = 0;
   dynoCharge = 0;
   dynoReady = false;
@@ -160,8 +178,8 @@ export class Simulation {
   ) {
     const launch = route.rehearsal ? route.holds.find(h => h.id === route.start[0]) : undefined;
     const spawn = launch ? { center: launch.p, hands: {
-      left: add(launch.p, v(-0.09, 0)),
-      right: add(launch.p, v(0.09, 0)),
+      left: holdPatch(launch, "left").center,
+      right: holdPatch(launch, "right").center,
     } } : undefined;
     this.rig = controller === "anchors" ? new AnchorRig(this.world, spawn) : new Rig(this.world, spawn);
     for (const [i, side] of hands.entries()) {
@@ -176,7 +194,7 @@ export class Simulation {
     message: string,
     hand?: Hand,
     power = 1,
-    impact?: SimEvent["impact"],
+    detail?: Pick<SimEvent, "impact" | "holdId" | "deadpoint">,
   ) {
     this.events.push({
       id: ++this.serial,
@@ -186,7 +204,7 @@ export class Simulation {
       hand,
       power,
       message,
-      ...(impact ? { impact } : {}),
+      ...detail,
     });
     if (this.events.length > 128) this.events.shift();
   }
@@ -233,13 +251,56 @@ export class Simulation {
       this.pauseReason = reason;
       this.prevMeanOffset = null;
       this.handDrive = v();
+      if (this.supportedRise) this.resetSupportedRise();
     }
+  }
+  private resetSupportedRise() {
+    this.supportedRise = undefined;
+    this.supportResetPending = true;
+  }
+  applyReplayFrame(frame: ReplayFrame) {
+    if (frame.supportReset) this.resetSupportedRise();
+    this.setInput(frame.input);
+  }
+  private sampleSupportedRise() {
+    const [left, right] = hands.map(hand => this.contacts[hand]);
+    const contact = left ? (right ? null : left) : right;
+    if (
+      !contact ||
+      hands.some(hand => !this.input[hand].quality || this.input[hand].gripObserved === false)
+    ) {
+      this.supportedRise = undefined;
+      return;
+    }
+    const y = this.rig.com().y;
+    const speed = this.rig.velocity().y;
+    if (
+      this.supportedRise?.contact !== contact ||
+      this.tick - this.supportedRise.lastRise > 30 ||
+      speed < -0.45
+    ) {
+      this.supportedRise = { contact, lowY: y, peakSpeed: 0, lastRise: this.tick };
+    }
+    const rise = this.supportedRise;
+    rise.lowY = Math.min(y, rise.lowY);
+    rise.peakSpeed = Math.max(speed, rise.peakSpeed);
+    if (speed > 0.55) rise.lastRise = this.tick;
   }
   release(side: Hand, cause = "Released", slip = false) {
     const c = this.contacts[side];
     if (!c) return;
     const otherSide: Hand = side === "left" ? "right" : "left";
     const otherAttached = !!this.contacts[otherSide];
+    if (this.railReceiver && c.hold.id === this.route.handoff?.rail) {
+      const receiver = this.contacts[otherSide];
+      const incoming = this.input[otherSide];
+      if (!slip && this.railReceiver === otherSide && receiver?.hold === c.hold &&
+          receiver.age >= 0.035 && incoming.quality && incoming.ready &&
+          incoming.gripObserved !== false && this.input[side].gripObserved !== false &&
+          this.gripMatches(incoming.grip, receiver.hold.kind))
+        this.handSwap = otherSide;
+      this.railReceiver = undefined;
+    }
     if (otherAttached && this.route.dyno) {
       this.leftFromMarkedHolds = !slip && this.onLaunchHolds();
     }
@@ -333,7 +394,7 @@ export class Simulation {
       }
     }
     this.cooldown[side] = 0.12;
-    this.emit(slip ? "slip" : "release", this.rig.hand(side), cause, side);
+    this.emit(slip ? "slip" : "release", this.rig.hand(side), cause, side, 1, { holdId: c.hold.id });
     this.lastCause = flightHint || cause;
   }
   strain(side: Hand): number {
@@ -344,15 +405,27 @@ export class Simulation {
         c.load / Math.max(0.4, c.joint.normal / 589),
         c.drift / (this.rig instanceof AnchorRig ? 0.22 : 0.11),
         c.wrong / 0.35,
+        c.sloperTime / 0.36,
       ),
       0,
       1,
     );
   }
+  private outsideSloper(contact: Contact) {
+    if (contact.hold.kind !== "sloper") return false;
+    const pull = sub(contact.anchor, this.rig.com());
+    const n = contact.hold.direction;
+    const angle = Math.atan2(pull.x * n.y - pull.y * n.x, dot(pull, n));
+    contact.sloperWarning = Math.abs(angle) > 0.50 ? (angle > 0 ? 1 : -1) : undefined;
+    // Briefly drifting sideways is recoverable. Sustained side load peels the hand.
+    contact.sloperTime = Math.max(0, contact.sloperTime +
+      (Math.abs(angle) > 0.74 && contact.age >= 0.10 ? this.dt : -this.dt * 2));
+    return contact.sloperTime >= 0.36;
+  }
   private gripMatches(grip: Inputs[Hand]["grip"], kind: Hold["kind"]) {
-    return this.assisted
+    return this.assisted && (kind !== "sloper" || !this.curvedSloper)
       ? grip !== "release" && grip !== "unknown"
-      : gripFits(grip, kind);
+      : gripFits(grip, kind, this.curvedSloper);
   }
   private attach(side: Hand, hold: Hold, anchor: V, start = false) {
     if (this.contacts[side]) return;
@@ -369,6 +442,11 @@ export class Simulation {
       !this.route.start.includes(hold.id) &&
       !this.launchHolds.has(hold.id);
     const apex = dyno && Math.abs(preVel.y) < 0.95;
+    const rise = this.supportedRise;
+    const deadpoint = !start && !dyno && hold.id === this.route.handoff?.lip &&
+      !!other && rise?.contact === other && rise.peakSpeed >= 0.9 &&
+      this.rig.com().y - rise.lowY >= 0.13 && Math.abs(preVel.y) <= 0.32 &&
+      this.tick - rise.lastRise <= 26;
     const joint = new GripConstraint(
       this.ground,
       this.rig.arms[side].hand,
@@ -383,13 +461,18 @@ export class Simulation {
       drift: 0,
       wrong: 0,
       load: 0,
+      sloperTime: 0,
     };
     this.capacities(side, contact, this.dt);
     if (!(this.rig instanceof AnchorRig)) this.world.createJoint(joint);
     this.contacts[side] = contact;
     if (!start) {
       this.catchCount++;
-      if (this.route.twoLines && this.catchLine.length < 128) this.catchLine.push(hold.id);
+      if ((this.route.twoLines || this.route.handoff) && this.catchLine.length < 128)
+        this.catchLine.push({ holdId: hold.id, hand: side, p: { ...anchor } });
+      if (hold.id === this.route.handoff?.rail && other?.hold === hold)
+        this.railReceiver = side;
+      if (deadpoint) this.deadpoints++;
       if (this.catchFeedback?.side === side) this.catchFeedback = undefined;
       if (hold.checkpoint && this.route.topoBranches)
         this.activeBranch = this.route.topoBranches.find(branch => branch.includes(hold.id));
@@ -405,7 +488,7 @@ export class Simulation {
           "Apex dyno catch",
           side,
           clamp(speed / 1.5, 1.15, 2),
-          "apex",
+          { impact: "apex", holdId: hold.id },
         );
       } else if (dyno) {
         this.emit(
@@ -414,14 +497,18 @@ export class Simulation {
           "Dyno caught",
           side,
           clamp(speed / 1.6, 1.05, 2),
-          "dyno",
+          { impact: "dyno", holdId: hold.id },
         );
       } else {
         const message =
+          deadpoint ? "Deadpoint catch" :
           speed < 0.55 && dist(anchor, hold.p) <= hold.radius * 0.65
             ? "Clean catch"
             : "Secure catch";
-        this.emit("catch", anchor, message, side, clamp(speed / 2, 0.35, 2));
+        this.emit("catch", anchor, message, side, clamp(speed / 2, 0.35, 2), {
+          holdId: hold.id,
+          deadpoint: deadpoint ? true : undefined,
+        });
       }
       if (dyno) {
         if (!other && this.intentionalFlight && this.leftFromMarkedHolds && hold.id === this.route.dyno?.to)
@@ -463,13 +550,15 @@ export class Simulation {
       wrong = clamp(1 - Math.max(0, c.wrong - 0.18) / 0.22, 0.05, 1);
     c.joint.normal = 589 * f * reserve * ramp * wrong;
     c.joint.tangent = 589 * t * reserve * ramp * wrong;
-    c.joint.mu = 1.2;
+    c.joint.mu = c.hold.kind === "sloper" ? 0.9 : 1.2;
     c.joint.broad = c.hold.kind === "jug" && c.hold.direction.y > 0.5;
     c.joint.setMaxForce(Math.hypot(c.joint.normal, c.joint.tangent));
   }
   private catchBlock(side: Hand, hold: Hold) {
     const i = this.input[side];
     if (!i.quality || !i.ready) return "unready";
+    if ((this.route.handoff || hold.kind === "sloper") && i.gripObserved === false)
+      return "unready";
     if (this.contacts[side === "left" ? "right" : "left"]?.hold.id === hold.id && !hold.match)
       return "occupied";
     if (!this.gripMatches(i.grip, hold.kind)) return "shape";
@@ -498,11 +587,8 @@ export class Simulation {
     let recordedFlyby = false;
     let reportedMiss = false;
     for (const hold of candidates) {
-      const center = hold.match
-        ? add(hold.p, v(side === "left" ? -0.09 : 0.09, 0))
-        : hold.p;
-      const point = closest(center, from, to),
-        radius = hold.match ? hold.radius * 0.75 : hold.radius;
+      const { center, radius } = holdPatch(hold, side);
+      const point = closest(center, from, to);
       // A failed grip cannot auto-catch the same patch indefinitely while the
       // hand remains closed and stationary. Open, or leave and re-enter, to retry.
       if (this.slippedHold[side] === hold.id) {
@@ -569,6 +655,7 @@ export class Simulation {
           const message = block === "occupied" ? "Choose a free hold"
             : block === "undercling" ? "Turn palm up for the undercling"
             : block === "sidepull" ? "Turn palm sideways for the sidepull"
+            : hold.kind === "sloper" ? (this.curvedSloper ? "Curve your fingers for the Sloper" : "Use a Jug fist on the Sloper")
             : `Use a ${hold.kind} grip`;
           this.lastCause = message;
           this.catchFeedback = { side, tick: this.tick, message };
@@ -593,12 +680,7 @@ export class Simulation {
         delete this.flybyHold[side];
         return;
       }
-      const flyCenter = flyby.hold.match
-        ? add(flyby.hold.p, v(side === "left" ? -0.09 : 0.09, 0))
-        : flyby.hold.p;
-      const flyRadius = flyby.hold.match
-        ? flyby.hold.radius * 0.75
-        : flyby.hold.radius;
+      const { center: flyCenter, radius: flyRadius } = holdPatch(flyby.hold, side);
       if (
         this.slippedHold[side] !== flyby.hold.id &&
         this.catchBlock(side, flyby.hold) === null &&
@@ -823,9 +905,14 @@ export class Simulation {
   }
   step() {
     if (this.state !== "playing") return;
-    if (!this.lastInput || !inputsEqual(this.input, this.lastInput)) {
+    if (this.supportResetPending || !this.lastInput || !inputsEqual(this.input, this.lastInput)) {
       const snapshot = cloneInputs(this.input);
-      this.frames.push({ tick: this.tick, input: snapshot });
+      this.frames.push({
+        tick: this.tick,
+        input: snapshot,
+        ...(this.supportResetPending ? { supportReset: true } : {}),
+      });
+      this.supportResetPending = false;
       this.lastInput = cloneInputs(snapshot);
     }
     this.tick++;
@@ -847,6 +934,7 @@ export class Simulation {
         this.release(side);
       }
     }
+    if (this.route.handoff) this.sampleSupportedRise();
     this.rig.drive(
       this.input,
       this.reserve,
@@ -1002,14 +1090,16 @@ export class Simulation {
             : anchored
               ? Math.max(0, c.drift - this.dt)
               : 0;
+        const sloperSlip = this.outsideSloper(c);
         if (
+          sloperSlip ||
           drift > (anchored ? 0.25 : 0.13) ||
           c.drift > (anchored ? 0.3 : 0.12) ||
           c.wrong > 0.4
         )
           this.release(
             side,
-            c.wrong > 0.4 ? "Grip changed" : `Grip overloaded`,
+            sloperSlip ? "Pulled sideways off the Sloper" : c.wrong > 0.4 ? "Grip changed" : "Grip overloaded",
             true,
           );
         if (this.fatigue) {
@@ -1017,7 +1107,7 @@ export class Simulation {
           const gripDrain =
             c.hold.kind === "crimp"
               ? 2.8
-              : c.hold.kind === "pinch"
+              : c.hold.kind === "pinch" || c.hold.kind === "sloper"
                 ? 1.7
                 : 1.0;
           this.reserve[side] = clamp(
@@ -1084,7 +1174,7 @@ export class Simulation {
             "Dyno launch!",
             undefined,
             this.dynoLaunchPower,
-            "launch",
+            { impact: "launch" },
           );
         } else {
           this.emit(
@@ -1110,7 +1200,7 @@ export class Simulation {
       }
       if (this.landedRouteDyno) {
         this.state = "finished";
-        this.emit("finish", target.p, "Transfer caught", undefined, 1, "finish");
+        this.emit("finish", target.p, "Transfer caught", undefined, 1, { impact: "finish" });
         return;
       }
     }
@@ -1137,7 +1227,7 @@ export class Simulation {
           "Route complete",
           undefined,
           1,
-          "finish",
+          { impact: "finish" },
         );
       }
     } else this.finishDwell = 0;
@@ -1155,6 +1245,7 @@ export class Simulation {
       case "circuit": return this.route.holds.every(h => !h.checkpoint || this.visited.has(h.id));
       case "cross": return this.crossed;
       case "undercling": return this.undercling;
+      case "sloper": return this.route.holds.some(h => h.kind === "sloper" && this.visited.has(h.id));
       default: return true;
     }
   }
@@ -1168,6 +1259,7 @@ export class Simulation {
       return `Dyno from ${from.label} to CATCH`;
     }
     if (this.route.goal === "cross") return "Cross arms while supported";
+    if (this.route.goal === "sloper") return "Catch the Sloper";
     return "Catch SCOOP palm up";
   }
   get nextHold() {
@@ -1187,9 +1279,15 @@ export class Simulation {
       }
       if (route.goal === "undercling") return route.holds.find(h => h.checkpoint && (!this.visited.has(h.id) || h.direction.y < -0.5));
       if (route.goal === "cross") return route.holds.find(h => h.checkpoint);
+      if (route.goal === "sloper") return route.holds.find(h => h.kind === "sloper");
     }
     const finish = route.holds.find(h => h.finish);
     if (this.objectiveMet && hands.some(side => this.contacts[side]?.hold.finish)) return finish;
+    if (route.handoff) {
+      const { rail, lip, recovery } = route.handoff;
+      if (this.visited.has(lip) || this.visited.has(recovery)) return finish;
+      return route.holds.find(h => h.id === (this.visited.has(rail) ? lip : rail));
+    }
     if (this.activeBranch) {
       // Crossing to a higher rung commits to that line; skipped lower rungs are optional.
       const branch = this.activeBranch;
@@ -1206,6 +1304,7 @@ export class Simulation {
       route: this.route.id,
       mode: this.mode,
       controller: this.controller,
+      ...(this.curvedSloper ? { curvedSloper: true } : {}),
       frames: this.frames,
       duration: this.tick,
     };
@@ -1225,6 +1324,8 @@ export class Simulation {
       landedRouteDyno: this.landedRouteDyno,
       undercling: this.undercling,
       catchCount: this.catchCount,
+      handSwap: this.handSwap,
+      deadpoints: this.deadpoints,
       dynoWindowRemaining: this.dynoWindowRemaining,
     };
   }

@@ -11,6 +11,7 @@ export function validateReplay(value: unknown): Replay {
   if (
     !r ||
     r.version !== 1 ||
+    (r.curvedSloper !== undefined && r.curvedSloper !== true) ||
     typeof r.route !== "string" ||
     typeof r.mode !== "string" ||
     !Number.isInteger(r.duration) ||
@@ -26,7 +27,8 @@ export function validateReplay(value: unknown): Replay {
       !Number.isInteger(f.tick) ||
       f.tick <= previous ||
       f.tick < 0 ||
-      f.tick >= r.duration
+      f.tick >= r.duration ||
+      (f.supportReset !== undefined && f.supportReset !== true)
     )
       throw new Error("Invalid replay timing");
     previous = f.tick;
@@ -38,12 +40,14 @@ export function validateReplay(value: unknown): Replay {
         !Number.isFinite(i.target?.y) ||
         Math.abs(i.target.x) > 100 ||
         Math.abs(i.target.y) > 100 ||
-        !["jug", "crimp", "pinch", "release", "unknown"].includes(
+        !["jug", "crimp", "pinch", "sloper", "release", "unknown"].includes(
           i.grip,
         ) ||
+        (i.grip === "sloper" && r.curvedSloper !== true) ||
         !["up", "down", "side"].includes(i.orientation) ||
         typeof i.ready !== "boolean" ||
         typeof i.quality !== "boolean" ||
+        (i.gripObserved !== undefined && typeof i.gripObserved !== "boolean") ||
         ![-1, 1].includes(i.bend)
       )
         throw new Error("Invalid replay input");

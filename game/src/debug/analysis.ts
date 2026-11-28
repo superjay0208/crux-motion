@@ -8,6 +8,7 @@ import {
 export type TestHand = {
   tracked: boolean;
   ready: boolean;
+  gripObserved?: boolean;
   grip: string;
   candidate: string;
   score: number;
@@ -27,6 +28,7 @@ export type TestHand = {
   features: number[];
   landmarks: number[][];
   nearFrameEdge?: boolean;
+  sloperWarning?: -1 | 1;
   gripScores?: unknown;
   worldLandmarks?: number[][];
   arm?: {
@@ -44,6 +46,8 @@ export type TestFrame = {
   state: string;
   pauseReason: string;
   tick: number;
+  catchCues?: boolean;
+  curvedSloper?: boolean;
   frameAge: number;
   inferenceMs: number;
   fps: number;
@@ -75,6 +79,8 @@ export type TestFrame = {
     kind: string;
     message: string;
     hand?: string;
+    holdId?: string;
+    deadpoint?: true;
   }[];
 };
 export type Finding = {
@@ -194,7 +200,7 @@ export function analyzeTest(frames: TestFrame[]) {
           h.ready &&
           !!f.next &&
           h.nextDistance < f.next.radius + 0.04 &&
-          !gripFits(h.grip as Grip, f.next.kind as Hold["kind"])
+          !gripFits(h.grip as Grip, f.next.kind as Hold["kind"], f.curvedSloper)
         );
       }),
       0.3,

@@ -18,6 +18,8 @@ declare global {
         flew: boolean;
         undercling: boolean;
         catchCount: number;
+        handSwap: "left" | "right" | null;
+        deadpoints: number;
       };
       readonly route: number;
       readonly assisted: boolean;
@@ -43,6 +45,33 @@ declare global {
 
 const validationDir = resolve(import.meta.dirname, "../../validation");
 const screenshotsDir = resolve(validationDir, "screenshots");
+
+test("Switchback prints both hands on the rail and the supported deadpoint without awarding beta progress", async ({ page }) => {
+  const guards = attachRuntimeGuards(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?route=motion-19&mode=practice");
+  await expect(page.locator("#route-name")).toHaveText("Switchback");
+  await page.locator("#settings-button").click();
+  await expect(page.getByRole("button", { name: "Catch cues" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Catch cues" }).click();
+  await page.reload();
+  await page.locator("#settings-button").click();
+  await expect(page.getByRole("button", { name: "Catch cues" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Catch cues" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Watch beta" }).click();
+  await expect(page.locator(".switchback-print")).toBeVisible();
+  await expect(page.locator(".switchback-print figcaption")).toContainText("Right took the rail · 1 deadpoint catch");
+  await expect(page.locator(".switchback-print figcaption")).toContainText("L RAIL → R RAIL → L HIGH");
+  expect(await page.evaluate(() => window.cruxMotion.snapshot)).toMatchObject({
+    state: "finished", handSwap: "right", deadpoints: 1, flew: false,
+  });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("crux-motion:v1")!).cleared)).toEqual([]);
+  await mkdir(screenshotsDir, { recursive: true });
+  await page.screenshot({ path: resolve(screenshotsDir, "switchback-attempt.jpg"), type: "jpeg", quality: 90 });
+  guards.assertClean();
+});
 
 function attachRuntimeGuards(page: Page) {
   const pageErrors: string[] = [];
@@ -95,7 +124,7 @@ test("landing page loads with zero runtime errors, zero 4xx/5xx responses, and z
   await expect(page.locator("#practice-start")).toBeVisible();
   await expect(page.locator("#wall")).toBeVisible();
   await expect(page.locator("#front-boulder-grid .boulder-card")).toHaveCount(
-    18,
+    20,
   );
   await expect(
     page.locator("#front-boulder-grid .boulder-card[disabled]"),
@@ -145,7 +174,7 @@ test("the field guide draws route-specific maps and opens each sector on a phone
   const guards = attachRuntimeGuards(page);
   await page.goto("/");
   const maps = page.locator(".card-topo");
-  await expect(maps).toHaveCount(18);
+  await expect(maps).toHaveCount(20);
   const printedMaps = await maps.evaluateAll(nodes => nodes.map(n => (n as HTMLCanvasElement).toDataURL()));
   expect(new Set(printedMaps).size).toBeGreaterThan(9);
   await expect(page.locator("#wall-label")).toHaveText("Ember Canyon");
@@ -325,7 +354,7 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
   await expect(page.locator("#session-mode")).toHaveText("GESTURE LAB");
   await expect(page.locator("#gesture-bars")).toBeVisible();
   await expect(
-    page.locator("#gesture-bars [data-gesture-class]"),
+    page.locator("#gesture-bars [data-gesture-class]:visible"),
   ).toHaveCount(4);
   for (const cls of ["jug", "crimp", "pinch", "release"] as const) {
     await expect(
@@ -365,10 +394,10 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
     )
     .toBe(true);
 
-  // Open #routes-button, verify 18 unlocked routes, select Cross-Body (route 5), and capture crossed-arm beta frame
+  // Open the route picker and capture the Cross-Body beta frame.
   await page.locator("#routes-button").click();
   await expect(page.locator("#modal")).toHaveAttribute("open", "");
-  await expect(page.locator("#modal [data-route]")).toHaveCount(18);
+  await expect(page.locator("#modal [data-route]")).toHaveCount(20);
   await expect(page.locator("#modal [data-route][disabled]")).toHaveCount(0);
   await page.locator('#modal [data-route="5"]').click();
   await expect(page.locator("#modal")).not.toHaveAttribute("open", "");

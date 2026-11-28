@@ -5,24 +5,24 @@ import { validateReplay } from "./core/replay";
 import { routes, ricochetRehearsal, gripNames, gripCues, holdAction } from "./core/levels";
 import {
   hands,
+  holdPatch,
   initialInputs,
   type Hand,
   type Grip,
   type Inputs,
   type Replay,
   type Route,
-  gripFits,
 } from "./core/types";
 import { v, sub, dist, clamp, add } from "./core/math";
 import { Renderer } from "./render/Renderer";
 import { paintRouteCard, sectors } from "./render/Topo";
-import { printDyno, dynoFeedback, printClimbedLines, recordLine, type LineBook } from "./render/AttemptPrint";
+import { printDyno, dynoFeedback, printClimbedLines, printTransfers, recordLine, type LineBook } from "./render/AttemptPrint";
 import { FreeriderMap, wallNote } from "./render/FreeriderMap";
 import { AudioFeedback } from "./render/Audio";
 import { Camera, orientationFeatures, returnGuide } from "./tracking/Camera";
 import { HandsFreeGate } from "./tracking/HandsFreeGate";
 import { RecoveryGate } from "./tracking/RecoveryGate";
-import { validFeatures, type Features } from "./tracking/gestures";
+import { validFeatures, type ClassScores, type Features } from "./tracking/gestures";
 import { InputProtection, ARM_REACH } from "./tracking/motion";
 import {
   TestRecorder,
@@ -37,12 +37,13 @@ const holdKindColor: Record<Grip, string> = {
   jug: "#2fb370",
   crimp: "#eb9c28",
   pinch: "#e55938",
+  sloper: "#a79bab",
   release: "#4d8ef7",
   unknown: "#9c9183",
 };
 
 function holdDotsHtml(holds: (typeof routes)[number]["holds"]): string {
-  const kinds = (["jug", "crimp", "pinch"] as const).filter((k) =>
+  const kinds = (["jug", "crimp", "pinch", "sloper"] as const).filter((k) =>
     holds.some((h) => !h.finish && h.label !== "START" && h.kind === k),
   );
   const shown = kinds.length ? kinds : (["jug"] as const);
@@ -67,6 +68,10 @@ const canvas = el<HTMLCanvasElement>("wall"),
   audio = new AudioFeedback(),
   camera = new Camera();
 const testRecorder = new TestRecorder();
+const sloperLegend = document.createElement("span");
+sloperLegend.className = "hidden";
+sloperLegend.innerHTML = '<i style="background:#a79bab"></i> SLOPER';
+document.querySelector(".wall-legend")!.children[2].after(sloperLegend);
 let testStartQueued = false;
 let recordedSim: Simulation | null = null;
 let recordedEvent = 0;
@@ -87,6 +92,9 @@ const initialUrlParams = new URLSearchParams(location.search);
 const ricochetIndex = routes.findIndex(route => route.id === "motion-10");
 const hollowIndex = routes.findIndex(route => route.id === "motion-14");
 const monsterIndex = hollowIndex + 1;
+const switchbackIndex = routes.findIndex(route => !!route.handoff);
+const sloperIndex = routes.findIndex(route => route.goal === "sloper");
+let curvedSloperTrial = initialUrlParams.get("sloper") === "curved";
 const requestedExperience = initialUrlParams.get("experience");
 let experience = requestedExperience === "rehearsal" || requestedExperience === "freerider" ? requestedExperience : "";
 let resumeLedge = experience === "freerider" && initialUrlParams.get("from") === "ledge";
@@ -185,7 +193,7 @@ function text(id: string, value: string) {
 }
 const calibrationSteps: {
   name: string;
-  grip: Grip | null;
+  grip: keyof ClassScores | null;
   orientation?: "down" | "side";
   help: string;
 }[] = [
@@ -241,6 +249,7 @@ type Save = {
   assisted?: boolean;
   practiceAnchors?: boolean;
   dynoSlowMo?: boolean;
+  catchCues?: boolean;
   rehearsalCatches?: Record<string, number>;
   undertowLines?: Record<string, LineBook>;
   freeriderLedge?: boolean;
@@ -263,6 +272,7 @@ try {
 } catch {}
 audio.muted = save.muted;
 renderer.reduced = save.reduced;
+renderer.catchCues = audio.catchCues = save.catchCues !== false;
 camera.calibration.assistedGrips = !!save.assisted;
 function persist() {
   try {
@@ -362,7 +372,9 @@ const experienceLinks = document.createElement("nav");
 experienceLinks.className = "experience-links";
 experienceLinks.setAttribute("aria-label", "Featured climbs");
 function renderExperienceLinks() {
-  experienceLinks.innerHTML = '<a href="?experience=rehearsal"><b>Ricochet rehearsal</b><span>Practice one side dyno ↗</span></a>' +
+  experienceLinks.innerHTML = '<a href="?route=motion-19"><b>Switchback</b><span>Trade hands or cross through ↗</span></a>' +
+    '<a href="?route=motion-20"><b>Granite Lip</b><span>Stay under the Sloper ↗</span></a>' +
+    '<a href="?experience=rehearsal"><b>Ricochet rehearsal</b><span>Practice one side dyno ↗</span></a>' +
     '<a href="?route=motion-18"><b>The Undertow</b><span>Two lines through a sea cave ↗</span></a>' +
     '<a href="?experience=freerider"><b>Freerider outing</b><span>' +
     (save.freeriderOutingSent ? "Outing sent ✓" : "Hollow Flake to Monster Offwidth ↗") + '</span></a>' +
@@ -502,6 +514,7 @@ function loadRoute(i: number) {
   if (i !== ricochetIndex && experience === "rehearsal") experience = "";
   const route = experience === "rehearsal" ? ricochetRehearsal : routes[i];
   sim = new Simulation(route, mode, useAnchors || route.rehearsal ? "anchors" : "motors");
+  sim.curvedSloper = camera.curvedSloper = mode === "camera" && i === sloperIndex && curvedSloperTrial;
   camera.calibration.assistedGrips = !!save.assisted;
   if (mode === "camera" || mode === "practice") {
     sim.assisted = !!save.assisted;
@@ -530,6 +543,7 @@ function loadRoute(i: number) {
 }
 function updateLabels() {
   freeriderMap.select(sim.route);
+  sloperLegend.classList.toggle("hidden", !sim.route.holds.some(hold => hold.kind === "sloper"));
   updateOutingMap();
   const drillButton = document.getElementById("rehearse-dyno");
   if (drillButton) {
@@ -538,7 +552,9 @@ function updateLabels() {
   }
   el("route-name").textContent = sim.route.name;
   el("route-subtitle").textContent = sim.route.subtitle;
-  el("hint").textContent = sim.route.hint;
+  text("hint", sim.curvedSloper && !isReview
+    ? "Curve your fingers together to catch the Sloper. Spread them straight to release. Stay beneath the lip."
+    : sim.route.hint);
   el("wall-label").textContent =
     `${String(index + 1).padStart(2, "0")} / ${sim.route.name.toUpperCase()}`;
   el("wall-caption").classList.toggle("hidden", mode !== "intro");
@@ -870,7 +886,7 @@ function finishCalibrationStep() {
       throw new Error(
         "Not enough fresh samples from each hand. Set up capture and hold both hands in frame.",
       );
-    if (step.grip) camera.capture(step.grip as Grip, calibrationSamples);
+    if (step.grip) camera.capture(step.grip, calibrationSamples);
     if (step.orientation) {
       if (orientationSamples.length < 8)
         throw new Error("Hold the orientation with both hands visible.");
@@ -1114,12 +1130,13 @@ function cameraStartReadiness(now: number) {
     else if (
       held &&
       (!camera.acceptsGrip(intent.grip, held.kind) ||
+        ((sim.route.handoff || held.kind === "sloper") && intent.gripObserved === false) ||
         (held.direction.y < -0.5 && intent.orientation !== "down") ||
         (!sim.assisted &&
           Math.abs(held.direction.x) > 0.5 &&
           intent.orientation !== "side"))
     )
-      message = `Show ${required}${held.direction.y < -0.5 ? " · palm up" : ""}`;
+      message = `Show ${held.kind === "sloper" ? holdAction(held, sim.assisted, sim.curvedSloper) : required}${held.direction.y < -0.5 ? " · palm up" : ""}`;
     else {
       ready = true;
       message = `Ready · ${held ? required : gripNames[intent.grip]}`;
@@ -1625,6 +1642,7 @@ function playReplay(recorded: Replay) {
   index = i;
   replay = recorded;
   sim = new Simulation(routes[i], "review", recorded.controller ?? "motors");
+  sim.curvedSloper = !!recorded.curvedSloper;
   sim.start();
   lab = false;
   review = isReview = true;
@@ -1642,6 +1660,22 @@ function settings() {
   showModal(
     `<div class="eyebrow">MAKE IT YOURS</div><h2>A comfortable reach.</h2><div class="setting-row"><span>Sound effects</span><button id="sound-toggle">${save.muted ? "Off" : "On"}</button></div><div class="setting-row"><span>Reduced decorative motion</span><button id="motion-toggle">${save.reduced ? "On" : "Off"}</button></div><div class="setting-row"><span>Assisted climb (aim + grip forgiveness)</span><button id="assisted-toggle">${save.assisted ? "On" : "Off"}</button></div><div class="setting-row"><span>Dyno focus slow-mo</span><button id="dyno-slowmo-toggle">${save.dynoSlowMo !== false ? "On" : "Off"}</button></div><div class="setting-row"><label for="practice-physics">Practice physics</label><select id="practice-physics"><option value="motors">Joint motors · classic</option><option value="anchors">Hand anchors · swing</option></select></div><div class="setting-row"><label for="provider">Camera provider</label><select id="provider"><option value="paired">Pose + hands</option><option value="holistic">Holistic</option></select></div><div class="setting-row"><label for="device">Camera</label><select id="device"><option value="">System default</option></select></div><button class="secondary" id="restart-camera">Apply camera settings ↗</button><button class="secondary" id="practice-mode">Practice controls →</button><button class="secondary" id="download-replay">Save semantic replay ↓</button><p class="fine-print">Camera processing stays local. GPU acceleration falls back to CPU when unavailable. Replays contain controls, never camera video. Changing climbing controls restarts the route.</p>`,
   );
+  const catchRow = document.createElement("div");
+  catchRow.className = "setting-row";
+  catchRow.innerHTML = '<span>Catch cues</span><button id="catch-cues-toggle" type="button"></button>';
+  el("motion-toggle").parentElement!.after(catchRow);
+  const catchToggle = el<HTMLButtonElement>("catch-cues-toggle");
+  catchToggle.setAttribute("aria-label", "Catch cues");
+  const updateCatchToggle = () => {
+    catchToggle.textContent = renderer.catchCues ? "On" : "Off";
+    catchToggle.setAttribute("aria-pressed", String(renderer.catchCues));
+  };
+  updateCatchToggle();
+  catchToggle.onclick = () => {
+    renderer.catchCues = audio.catchCues = save.catchCues = !renderer.catchCues;
+    updateCatchToggle();
+    persist();
+  };
   const practicePhysics = el<HTMLSelectElement>("practice-physics");
   practicePhysics.value = save.practiceAnchors ? "anchors" : "motors";
   practicePhysics.onchange = () => {
@@ -1806,7 +1840,7 @@ document.body.append(recordingBanner);
 el("stop-recording").onclick = () => void testRecorder.stop();
 recordButton.onclick = () => {
   showModal(
-    '<div class="eyebrow">LOCAL CAMERA + GAMEPLAY TEST</div><h2>Record a 60-second burn.</h2><p>Record a 60-second split-screen video of your webcam and the wall, plus synchronized tracking diagnostics. Game sound is included; your microphone is not recorded.</p><label for="test-scenario">Test to record</label><select id="test-scenario"><option value="reach">Warmup Buckets · reach and 3 grips</option><option value="cross">Cross-Body · crossed arms</option><option value="dyno">Launchpad · two-hand dyno</option></select><p>The first 15 seconds guide framing and the 3 grips. The climb then arms automatically. Recording stops and saves after 60 seconds, or use Stop &amp; save sooner.</p><p class="fine-print">Saved only on this computer in crux-motion/personal-recordings. Nothing is sent to an external service.</p><button class="primary" id="start-test-recording">Start recording test →</button>',
+    '<div class="eyebrow">LOCAL CAMERA + GAMEPLAY TEST</div><h2>Record a 60-second burn.</h2><p>Record a 60-second split-screen video of your webcam and the wall, plus synchronized tracking diagnostics. Game sound is included; your microphone is not recorded.</p><label for="test-scenario">Test to record</label><select id="test-scenario"><option value="reach">Warmup Buckets · reach and 3 grips</option><option value="cross">Cross-Body · crossed arms</option><option value="dyno">Launchpad · two-hand dyno</option></select><p>The first 15 seconds give you time to get into frame and try the motions. The climb then arms automatically. Recording stops and saves after 60 seconds, or use Stop &amp; save sooner.</p><p class="fine-print">Saved only on this computer in crux-motion/personal-recordings. Nothing is sent to an external service.</p><button class="primary" id="start-test-recording">Start recording test →</button>',
   );
   const swingOption = document.createElement("option");
   swingOption.value = "swing";
@@ -1816,7 +1850,10 @@ recordButton.onclick = () => {
   centeringOption.value = "centering";
   centeringOption.textContent = "Centering · follow and reset";
   el<HTMLSelectElement>("test-scenario").prepend(centeringOption);
-  el<HTMLSelectElement>("test-scenario").value = "centering";
+  const scenarios = el<HTMLSelectElement>("test-scenario");
+  scenarios.add(new Option("Switchback · hand swap and deadpoint", "handoff"));
+  scenarios.add(new Option("Granite Lip · Sloper balance", "sloper"));
+  scenarios.value = index === switchbackIndex ? "handoff" : index === sloperIndex ? "sloper" : "centering";
   el("start-test-recording").onclick = () => {
     const scenario = el<HTMLSelectElement>("test-scenario")
       .value as TestScenario;
@@ -1834,7 +1871,10 @@ async function beginRecordedTest(scenario: TestScenario) {
       camera.calibration.armMode = "anchors";
       camera.save();
     }
-    loadRoute(scenario === "cross" ? 5 : scenario === "dyno" ? 6 : 0);
+    experience = "";
+    const route = scenario === "handoff" ? switchbackIndex : scenario === "sloper" ? sloperIndex
+      : scenario === "cross" ? 5 : scenario === "dyno" ? 6 : 0;
+    loadRoute(route);
     if (reviewVideoUrl) {
       URL.revokeObjectURL(reviewVideoUrl);
       reviewVideoUrl = "";
@@ -1975,6 +2015,7 @@ function recordingFrame(now: number): TestFrame {
         camera.assigned[side]?.points[0] ??
         camera.observation?.pose[poseSide === "left" ? 15 : 16];
     const reference = camera.mapper.referencePixels[poseSide];
+    const patch = next ? holdPatch(next, side) : null;
     const raw =
       poseS && wrist && camera.observation && reference
         ? Math.hypot(
@@ -1985,6 +2026,7 @@ function recordingFrame(now: number): TestFrame {
     handData[side] = {
       tracked: intent.quality && frameAge <= camera.maxFrameAgeMs,
       ready: intent.ready,
+      gripObserved: intent.gripObserved,
       grip: intent.grip,
       candidate: r.candidate,
       score: rounded(r.score),
@@ -1994,8 +2036,8 @@ function recordingFrame(now: number): TestFrame {
       physicalReach: rounded(dist(s, h) / ARM_REACH),
       rawExtension: rounded(raw),
       aimError: rounded(dist(aim, h)),
-      nextDistance: rounded(next ? dist(next.p, h) : 0),
-      nextFromShoulder: rounded(next ? dist(next.p, s) : 0),
+      nextDistance: rounded(patch ? dist(patch.center, h) : 0),
+      nextFromShoulder: rounded(patch ? dist(patch.center, s) : 0),
       contact: sim.contacts[side]?.hold.id ?? null,
       reserve: rounded(sim.reserve[side]),
       target: point(aim),
@@ -2004,6 +2046,7 @@ function recordingFrame(now: number): TestFrame {
       features: (camera.currentFeatures[side] ?? []).map(rounded),
       landmarks: landmarks(camera.assigned[side]?.points ?? []),
       nearFrameEdge: camera.frameEdge[side],
+      sloperWarning: sim.contacts[side]?.sloperWarning,
       gripScores: camera.gripScores[side],
       worldLandmarks: landmarks(camera.assigned[side]?.world ?? []),
       arm: {
@@ -2023,6 +2066,8 @@ function recordingFrame(now: number): TestFrame {
       kind: e.kind,
       message: e.message,
       hand: e.hand,
+      holdId: e.holdId,
+      deadpoint: e.deadpoint,
     }));
   if (events.length) recordedEvent = events.at(-1)!.id;
   return {
@@ -2032,6 +2077,8 @@ function recordingFrame(now: number): TestFrame {
     state: sim.state,
     pauseReason: sim.pauseReason,
     tick: sim.tick,
+    catchCues: renderer.catchCues,
+    curvedSloper: sim.curvedSloper,
     frameAge: rounded(frameAge),
     inferenceMs: rounded(camera.inferenceMs),
     fps: rounded(camera.fps),
@@ -2135,6 +2182,25 @@ el("lab-button").onclick = () => {
   };
   updateLabels();
 };
+const sloperTrialButton = document.createElement("button");
+sloperTrialButton.type = "button";
+sloperTrialButton.id = "sloper-trial";
+sloperTrialButton.hidden = true;
+sloperTrialButton.onclick = () => {
+  if (lab) {
+    experience = "";
+    loadRoute(sloperIndex);
+  } else {
+    curvedSloperTrial = !sim.curvedSloper;
+    loadRoute(sloperIndex);
+  }
+};
+el("lab-button").after(sloperTrialButton);
+const sloperMeter = document.createElement("div");
+sloperMeter.className = "gesture-bar hidden";
+sloperMeter.dataset.gestureClass = "sloper";
+sloperMeter.innerHTML = '<span class="gesture-bar-head"><b>SLOPER</b><em id="score-sloper">0%</em></span><div class="bar-track"><i id="bar-sloper"></i></div>';
+el("gesture-bars").append(sloperMeter);
 el("about-button").onclick = () =>
   showModal(
     `<div class="eyebrow">HOW TO CLIMB · BOULDERING TOPO</div><h2>Three grips. Pure physics.</h2><p>Start with relaxed Jug fists near your chest. Lowering a planted hand pulls your body up; spreading all five fingers releases. On marked routes, complete the required move before matching TOP. For a dyno, take off with both hands on the named launch holds and make CATCH your first landing.</p><div class="how-grid"><div><b>01 / THREE GRIPS + OPEN</b><p><strong>Jug:</strong> closed fist (emerald). <strong>Crimp:</strong> arched claw hook with open palm (ochre). <strong>Pinch:</strong> thumb-to-index beak/O clamp (vermilion). <strong>Open:</strong> straight spread fingers to let go.</p></div><div><b>02 / STAMINA &amp; SHAKE-OUT</b><p>Crimps drain forearms 2.8× faster than Jugs; Pinches drain 1.7×. Lower a free hand below shoulder height to shake out forearm pump, or match a REST jug to recover core stamina.</p></div><div><b>03 / TWO-HAND DYNO</b><p>While holding with both hands, pull down hard or sweep side-to-side until DYNO READY lights up, then spread BOTH hands simultaneously to launch across the wall.</p></div></div><p class="fine-print">100% local MediaPipe inference in your browser. Press C at any time to pause and recenter your comfortable reach.</p>`,
@@ -2144,6 +2210,7 @@ function startReview() {
   const wasAssisted = sim.assisted;
   replay = sim.replay();
   sim = new Simulation(routes[index], "review", replay.controller ?? "motors");
+  sim.curvedSloper = !!replay.curvedSloper;
   sim.assisted = wasAssisted;
   sim.start();
   lab = false;
@@ -2170,10 +2237,11 @@ function checkpoint() {
     r.controller ?? "motors",
   );
   copy.assisted = wasAssisted;
+  copy.curvedSloper = !!r.curvedSloper;
   copy.start();
   let n = 0;
   for (let t = 0; t < to; t++) {
-    if (r.frames[n]?.tick === t) copy.setInput(r.frames[n++].input);
+    if (r.frames[n]?.tick === t) copy.applyReplayFrame(r.frames[n++]);
     copy.step();
   }
   copy.reserve = { left: 1, right: 1 };
@@ -2249,6 +2317,44 @@ function undertowResult(out: HTMLElement) {
   again.textContent = book.jug && book.dyno ? "Climb it again" : "Try the other line";
   again.onclick = () => retryRoute(index);
   printClimbedLines(canvas, sim, book);
+}
+function switchbackResult(out: HTMLElement) {
+  const print = document.createElement("figure");
+  print.className = "switchback-print";
+  const canvas = document.createElement("canvas");
+  canvas.width = 448;
+  canvas.height = 186;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Actual catch locations on Switchback. Blue is left, ochre is right.");
+  const caption = document.createElement("figcaption");
+  const styles: string[] = [];
+  if (sim.handSwap) styles.push(sim.handSwap === "left" ? "Left took the rail" : "Right took the rail");
+  else if (sim.crossed) styles.push("Crossed through");
+  if (sim.deadpoints) styles.push(sim.deadpoints === 1 ? "1 deadpoint catch" : sim.deadpoints + " deadpoint catches");
+  if (styles.length) {
+    const summary = document.createElement("strong");
+    summary.textContent = styles.join(" · ");
+    caption.append(summary);
+  }
+  const line = document.createElement("span");
+  line.textContent = sim.catchLine.slice(-8).map(({ hand, holdId }) => {
+    const label = sim.route.holds.find(h => h.id === holdId)?.label ?? holdId;
+    return (hand === "left" ? "L " : "R ") + label;
+  }).join(" → ");
+  caption.append(line);
+  print.append(canvas, caption);
+  out.querySelector(".overlay-card")!.classList.add("attempt-print");
+  const again = el("result-main");
+  again.before(print);
+  if (!isReview && sim.state === "finished") {
+    again.textContent = "Climb Switchback again";
+    again.onclick = () => retryRoute(index);
+    const next = document.createElement("button");
+    next.textContent = "Climb Granite Lip →";
+    next.onclick = () => retryRoute(sloperIndex);
+    out.querySelector(".result-links")!.prepend(next);
+  }
+  printTransfers(canvas, sim);
 }
 function updateOutingMap() {
   el("freerider-map").dataset.hollowComplete = String(onLedge || (experience === "freerider" && index === monsterIndex));
@@ -2382,6 +2488,7 @@ function overlay() {
     }
     if (sim.route.twoLines && sim.state === "finished" && !isReview && !checkpointPractice)
       undertowResult(out);
+    if (sim.route.handoff && sim.catchLine.length) switchbackResult(out);
     el("review").onclick = startReview;
     el("save-replay").onclick = () => download(sim.replay());
     if (lastCheckpoint && !isReview) el("checkpoint").onclick = checkpoint;
@@ -2397,16 +2504,24 @@ function overlay() {
 }
 function hud() {
   betaButton.hidden = onLedge || !!sim.route.rehearsal;
+  const result = sim.state === "finished" || sim.state === "fallen";
+  sloperTrialButton.hidden = isReview || !(lab || (index === sloperIndex && mode === "camera"));
+  if (!sloperTrialButton.hidden) {
+    const caption = lab ? "Open Sloper trial ↗"
+      : sim.curvedSloper ? "Restart with Jug fist" : "Try curved Sloper grip";
+    if (sloperTrialButton.textContent !== caption) sloperTrialButton.textContent = caption;
+  }
   motionFeedback.classList.toggle(
     "hidden",
     mode === "intro" ||
+      result || isReview ||
       (mode === "camera" && camera.calibration.armMode === "reach"),
   );
   motionFeedback.classList.toggle("dyno-ready", sim.dynoReady);
   const releaseBothBtn = document.getElementById("release-both");
   if (releaseBothBtn) {
-    releaseBothBtn.classList.toggle("dyno-ready", sim.dynoReady);
-    releaseBothBtn.dataset.ready = String(sim.dynoReady);
+    releaseBothBtn.classList.toggle("dyno-ready", sim.dynoReady && !result && !isReview);
+    releaseBothBtn.dataset.ready = String(sim.dynoReady && !result && !isReview);
   }
   if (sim.tick !== motionTick) {
     const velocity = sim.rig.velocity();
@@ -2483,6 +2598,7 @@ function hud() {
     onLedge ? "Hollow Flake complete · ledge" :
     sim.route.rehearsal ? (sim.landedRouteDyno ? "Transfer caught" : "Catch the rightward dyno") :
     sim.state === "finished" ? "Top matched" :
+    sim.route.handoff ? (sim.handSwap ? "Hand swap completed · Match TOP" : "Choose the high or low line") :
     `${sim.objectiveCue || "Match TOP to send"} · ${done}/${total} holds${sim.landedRouteDyno ? " · DYNO ✓" : ""}`;
   el("progress-fill").style.width =
     `${onLedge || sim.state === "finished" ? 100 : (100 * done) / Math.max(1, total)}%`;
@@ -2525,6 +2641,10 @@ function hud() {
   const gestureBarsEl = el("gesture-bars");
   const showGestureBars = mode === "camera" || lab;
   gestureBarsEl.classList.toggle("hidden", !showGestureBars);
+  const showSloperMeter = sim.curvedSloper && !isReview;
+  sloperMeter.classList.toggle("hidden", !showSloperMeter);
+  gestureBarsEl.classList.toggle("with-sloper", showSloperMeter);
+  gestureBarsEl.setAttribute("aria-label", showSloperMeter ? "Live gesture confidence with Sloper trial" : "Live 4-class gesture confidence");
   const activeMaxAge =
     sim.dynoCharge > 0.28 || sim.dynoReady || sim.flight > 0
       ? Math.max(camera.maxFrameAgeMs, 850)
@@ -2549,6 +2669,12 @@ function hud() {
         : displayInput[selected].grip;
     const rawScores =
       mode === "camera" && !isReview ? camera.classScores[meterSide] : null;
+    if (showSloperMeter) {
+      const pct = freshCam ? Math.round(camera.sloperScore[meterSide] * 100) : 0;
+      text("score-sloper", pct + "%");
+      el("bar-sloper").style.width = pct + "%";
+      sloperMeter.classList.toggle("active", activeClass === "sloper");
+    }
     for (const cls of ["jug", "crimp", "pinch", "release"] as const) {
       const scoreVal = rawScores
         ? freshCam
@@ -2568,7 +2694,10 @@ function hud() {
   if (!lab && !isReview && mode !== "intro" && sim.state === "playing") {
     const next = sim.nextHold;
     const miss = sim.catchFeedback;
-    if (miss && !sim.contacts[miss.side] && sim.tick - miss.tick < 100) {
+    const sloperWarning = sim.contacts.left?.sloperWarning ?? sim.contacts.right?.sloperWarning;
+    if (sloperWarning) {
+      text("hint", sloperWarning > 0 ? "Shift your weight right under the Sloper." : "Shift your weight left under the Sloper.");
+    } else if (miss && !sim.contacts[miss.side] && sim.tick - miss.tick < 100) {
       const turn = mode === "practice" && miss.message.startsWith("Turn palm") ? " · O turns palm" : "";
       text("hint", (miss.side === "left" ? "Left" : "Right") + " hand · " + miss.message + turn);
     } else if (next) {
@@ -2582,16 +2711,26 @@ function hud() {
         instruction = "Reach and close to catch.";
       } else if (next.finish) {
         instruction = "Bring both hands to TOP and hold.";
+      } else if (next.kind === "sloper") {
+        instruction = sim.curvedSloper ? "Curve your fingers together and stay under the lip." : "Close a relaxed fist and stay under the lip.";
+      } else if (sim.route.handoff && next.id === sim.route.handoff.lip) {
+        const rail = sim.route.handoff.rail;
+        const planted = hands.filter(hand => sim.contacts[hand]?.hold.id === rail);
+        instruction = planted.length === 2 ? "Keep the right hand planted. Reach for HIGH or take LOW."
+          : sim.handSwap ? "Pull on the planted hand. Catch HIGH near the crest, or take LOW."
+          : "Match RAIL to free your left hand, or cross to HIGH. LOW is close by.";
       } else if (sim.route.twoLines && dyno && hands.every(side => sim.contacts[side]?.hold.id === dyno.from[0])) {
         instruction = "Take the jugs or swing right for DYNO RAIL.";
       } else if (dyno?.from.includes(next.id) && dyno.from[0] === dyno.from[1]) {
         instruction = "Match both hands here to set up the launch.";
+      } else if (index === 0 && renderer.catchCues) {
+        instruction = "Reach and close. The chalk mark shows which hand is holding.";
       } else if (free.length === 1) {
         instruction = "Reach with your " + free[0] + " hand.";
       } else {
         instruction = "Open one hand, reach, then close.";
       }
-      text("hint", (next.label || "Next") + " · " + holdAction(next, sim.assisted) + ". " + instruction);
+      text("hint", (next.label || "Next") + " · " + holdAction(next, sim.assisted, sim.curvedSloper) + ". " + instruction);
     }
   }
   for (const side of hands) {
@@ -2845,7 +2984,7 @@ function frame(t: number) {
       if (mode === "intro" && introReplay && !save.reduced) {
         if (sim.state === "playing" && sim.tick < introReplay.duration) {
           while (introReplay.frames[introReplayCursor]?.tick <= sim.tick) {
-            sim.setInput(introReplay.frames[introReplayCursor++].input);
+            sim.applyReplayFrame(introReplay.frames[introReplayCursor++]);
           }
           sim.step();
         }
@@ -2854,7 +2993,7 @@ function frame(t: number) {
       }
       if (review && replay) {
         while (replay.frames[replayIndex]?.tick <= sim.tick) {
-          sim.setInput(replay.frames[replayIndex++].input);
+          sim.applyReplayFrame(replay.frames[replayIndex++]);
         }
         if (sim.tick >= replay.duration) {
           sim.pause("Review complete");

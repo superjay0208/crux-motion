@@ -1,6 +1,7 @@
 import {
   features,
   classify,
+  curvedSloper,
   GestureLatch,
   OneEuro,
   prototype,
@@ -8,6 +9,7 @@ import {
   type Landmark,
   type Features,
   type Prototypes,
+  type ClassScores,
 } from "./gestures";
 import { IdentityTracker, type Detection } from "./identity";
 import { elbowBend } from "./gestures";
@@ -65,10 +67,12 @@ export class Camera {
     return !!this.calibration.assistedGrips;
   }
   acceptsGrip(grip: Grip, hold: Hold["kind"]) {
-    return this.assistedGrips
+    return this.assistedGrips && (hold !== "sloper" || !this.curvedSloper)
       ? grip !== "release" && grip !== "unknown"
-      : gripFits(grip, hold);
+      : gripFits(grip, hold, this.curvedSloper);
   }
+  curvedSloper = false;
+  sloperScore = { left: 0, right: 0 };
   private bendHint = { left: -1, right: 1 };
   worker: Worker | null = null;
   stream: MediaStream | null = null;
@@ -105,10 +109,7 @@ export class Camera {
   currentFeatures: Partial<Record<Hand, Features>> = {};
   gripScores: Partial<Record<Hand, ReturnType<typeof cameraGrip>["scores"]>> =
     {};
-  classScores: Record<
-    Hand,
-    Record<"jug" | "crimp" | "pinch" | "release", number>
-  > = {
+  classScores: Record<Hand, ClassScores> = {
     left: { jug: 0, crimp: 0, pinch: 0, release: 0 },
     right: { jug: 0, crimp: 0, pinch: 0, release: 0 },
   };
@@ -402,7 +403,7 @@ export class Camera {
       this.gripScores[side] = gripResult.scores;
       this.classScores[side] = { ...gripResult.classes };
       this.currentFeatures[side] = f;
-      const rawFound = anchorsMode
+      const baseFound = anchorsMode
         ? gripResult.found
         : classify(
             f,
@@ -411,6 +412,7 @@ export class Camera {
               : this.calibration.prototypes,
             this.latches[side].grip,
           );
+      const rawFound = this.curvedSloper ? curvedSloper(f, baseFound) : baseFound;
       const rawCurl =
         f.length >= 4 ? (f[0] + f[1] + f[2] + f[3]) / 4 : 0;
       let found: { grip: Grip; score: number } =
@@ -422,6 +424,8 @@ export class Camera {
           : rawCurl > 0.24)
           ? { grip: "jug" as Grip, score: Math.max(rawFound.score, 0.76) }
           : rawFound;
+      this.sloperScore[side] = found.grip === "sloper" ? found.score : 0;
+      if (found.grip === "sloper") this.classScores[side].release = 0;
       let rapidUncurl = false;
       if (d && gripResult.scores) {
         const openness = gripResult.scores.openness;
@@ -443,9 +447,11 @@ export class Camera {
         const heldGrip =
           this.latches[side].grip === "jug" ||
           this.latches[side].grip === "crimp" ||
-          this.latches[side].grip === "pinch";
+          this.latches[side].grip === "pinch" ||
+          this.latches[side].grip === "sloper";
         if (
           prev &&
+          (!this.curvedSloper || found.grip === "release") &&
           dt >= 10 &&
           dt <= 180 &&
           heldGrip &&
@@ -672,6 +678,7 @@ export class Camera {
         ready,
         orientation,
         quality,
+        gripObserved: directReady || (grip === "release" && found.grip === "release"),
         bend: bend || (side === "left" ? -1 : 1),
         ...(mirrorMode && this.arms[side].motion
           ? {
@@ -688,7 +695,7 @@ export class Camera {
     this.onInput(input);
     this.onObservation();
   }
-  capture(grip: Grip, samples: Features[]) {
+  capture(grip: keyof ClassScores, samples: Features[]) {
     if (samples.length < 8)
       throw new Error(
         "Keep both hands visible and hold the shape steady, then try again.",
@@ -827,6 +834,7 @@ export class Camera {
     this.comfort.clear();
     for (const side of hands) this.arms[side].clear();
     this.grips = { left: "unknown", right: "unknown" };
+    this.sloperScore = { left: 0, right: 0 };
     this.classScores = {
       left: { jug: 0, crimp: 0, pinch: 0, release: 0 },
       right: { jug: 0, crimp: 0, pinch: 0, release: 0 },

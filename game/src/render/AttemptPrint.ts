@@ -72,9 +72,26 @@ export function recordLine(sim: Simulation): ClimbedLine {
   // A match stays on the same stone. Every transfer to a different stone
   // counts again, including returning to an earlier hold.
   return {
-    holds: sim.catchLine.filter((id, i, all) => id !== all[i - 1]),
+    holds: sim.catchLine.map(c => c.holdId).filter((id, i, all) => id !== all[i - 1]),
     shortcut: sim.landedRouteDyno,
   };
+}
+
+export function printTransfers(canvas: HTMLCanvasElement, sim: Simulation) {
+  const { ctx, project } = printFrame(canvas, sim.route.holds.map(h => h.p));
+  drawTopo(ctx, sim.route, project, "paper");
+  strokeLine(ctx, project, sim.catchLine.map(contact => contact.p), "#6d6959");
+  for (const contact of sim.catchLine) {
+    const p = project(contact.p);
+    ctx.fillStyle = contact.hand === "left" ? "#325c8d" : "#a45127";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '700 10px "BarlowCondensed", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff6db";
+    ctx.fillText(contact.hand === "left" ? "L" : "R", p.x, p.y + 3);
+  }
 }
 
 export function printClimbedLines(canvas: HTMLCanvasElement, sim: Simulation, book: LineBook) {

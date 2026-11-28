@@ -13,12 +13,16 @@ export type PilotOptions = {
   finishInside?: boolean;
   skipDyno?: boolean;
   route?: Route;
+  handoff?: "swap" | "cross" | "low" | "deadpoint";
+  curvedSloper?: boolean;
 };
 export function pilot(index: number, opts: PilotOptions = {}) {
   const controller = opts.controller ?? "motors";
   const sim = new Simulation(opts.route ?? routes[index], "scripted practice", controller);
+  sim.curvedSloper = !!opts.curvedSloper;
   sim.start();
   const input = structuredClone(sim.input);
+  const gripFor = (h: Hold) => h.kind === "sloper" && !sim.curvedSloper ? "jug" : h.kind;
   const orientFor = (h: Hold) =>
     h.direction.y < 0
       ? ("down" as const)
@@ -40,7 +44,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
           (side === "left" ? -0.1 : 0.1) * (c.hold.match ? -1 : 1) + xShift,
           y,
         ),
-        grip: c.hold.kind,
+        grip: gripFor(c.hold),
         ready: true,
         orientation: orientFor(c.hold),
         quality: true,
@@ -74,7 +78,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
       input[side].target = sub(aimPoint, sim.rig.shoulder(side));
       const near =
         dist(sim.rig.hand(side), aimPoint) < effRadius * (opts.near ?? 0.82);
-      input[side].grip = t > 14 && near ? target.kind : "release";
+      input[side].grip = t > 14 && near ? gripFor(target) : "release";
       input[side].ready = t > 14 && near;
       input[side].orientation = orientFor(target);
       input[side].bend =
@@ -135,7 +139,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
         }
         const aim = target.match ? addPatch(target, side) : target.p;
         input[side].target = sub(aim, sim.rig.shoulder(side));
-        input[side].grip = t < 12 ? "release" : target.kind;
+        input[side].grip = t < 12 ? "release" : gripFor(target);
         input[side].ready = t >= 12;
         input[side].orientation = orientFor(target);
       }
@@ -202,7 +206,7 @@ export function pilot(index: number, opts: PilotOptions = {}) {
         }
         const aim = target.match ? addPatch(target, side) : target.p;
         input[side].target = sub(aim, sim.rig.shoulder(side));
-        input[side].grip = t < 12 ? "release" : target.kind;
+        input[side].grip = t < 12 ? "release" : gripFor(target);
         input[side].ready = t >= 12;
         input[side].orientation = orientFor(target);
       }
@@ -230,7 +234,31 @@ export function pilot(index: number, opts: PilotOptions = {}) {
   });
 
   const allTargets = sim.route.holds.filter((h) => h.checkpoint || h.finish);
+  const handoff = sim.route.handoff;
+  if (handoff) {
+    const rail = sim.route.holds.find(h => h.id === handoff.rail)!;
+    const exit = sim.route.holds.find(h => h.id === (opts.handoff === "low" ? handoff.recovery : handoff.lip))!;
+    if (!move("left", rail)) return sim;
+    if (opts.handoff === "cross") {
+      if (!move("right", exit)) return sim;
+    } else {
+      matchHold(rail);
+      if (opts.handoff === "deadpoint") {
+        const matchedAt = sim.tick;
+        // Settle on one hand, then make a short pull and close near the crest.
+        advance(108, () => {
+          const t = sim.tick - matchedAt;
+          support("right", 0.46 - 0.27 * clamp((t - 60) / 24, 0, 1), 0.34);
+          input.left.target = sub(exit.p, sim.rig.shoulder("left"));
+          input.left.grip = t >= 102 ? "jug" : "release";
+          input.left.ready = t >= 102;
+        });
+        if (sim.contacts.left?.hold.id !== exit.id) return sim;
+      } else if (!move("left", exit)) return sim;
+    }
+  }
   const targets =
+    handoff ? allTargets.filter(h => h.finish) :
     sim.route.twoLines
       ? allTargets.filter(h => opts.skipDyno ? h.id !== "rail" : ["shelf", "rail", "top"].includes(h.id))
       : index === 8
@@ -320,7 +348,8 @@ export function pilot(index: number, opts: PilotOptions = {}) {
   return sim;
 }
 function addPatch(h: Hold, side: Hand) {
-  return { x: h.p.x + (side === "left" ? -0.08 : 0.08), y: h.p.y };
+  const offset = h.matchOffset ?? 0.08;
+  return { x: h.p.x + (side === "left" ? -offset : offset), y: h.p.y };
 }
 if (process.argv[1]?.replaceAll("\\", "/").endsWith("/pilot.ts"))
   for (let i = 0; i < routes.length; i++) {

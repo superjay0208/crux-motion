@@ -95,6 +95,7 @@ export function cameraGrip(
 
   const personalMatch =
     fallback.grip !== "unknown" &&
+    fallback.grip !== "sloper" &&
     !!prototypes[fallback.grip] &&
     fallback.score >= 0.65;
 
@@ -147,7 +148,7 @@ export function cameraGrip(
           ),
   };
 
-  if (personalMatch && fallback.grip !== "unknown") {
+  if (personalMatch && fallback.grip !== "unknown" && fallback.grip !== "sloper") {
     classes[fallback.grip] = Math.max(classes[fallback.grip], fallback.score);
   }
 

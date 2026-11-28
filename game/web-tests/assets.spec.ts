@@ -53,10 +53,10 @@ test("SIMD and fallback WASM are binary WebAssembly", async ({ request }) => {
     expect((await request.get("/wasm/" + name + ".js")).ok()).toBeTruthy();
   }
 });
-test("all eighteen demonstration recordings are valid semantic inputs", async ({
+test("all demonstration recordings are valid semantic inputs", async ({
   request,
 }) => {
-  for (let i = 1; i <= 18; i++) {
+  for (let i = 1; i <= 20; i++) {
     const id = `motion-${String(i).padStart(2, "0")}`,
       r = await request.get(`/solutions/${id}.json`);
     expect(r.ok()).toBeTruthy();

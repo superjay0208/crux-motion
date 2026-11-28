@@ -41,7 +41,14 @@ for (const controller of ["motors", "anchors"] as const) {
   );
   const results = [];
   for (let i = 0; i < routes.length; i++) {
-    const config = configs[i] ?? { controller, ...(routes[i].twoLines ? { skipDyno: true } : {}) };
+    const route = routes[i];
+    const newMotorRoute = controller === "motors" && (route.handoff || route.goal === "sloper");
+    const config = configs[i] ?? {
+      controller,
+      ...(route.twoLines ? { skipDyno: true } : {}),
+      ...(newMotorRoute ? { y: 0.21, settle: 18 } : {}),
+      ...(controller === "anchors" && route.handoff ? { handoff: "deadpoint" as const } : {}),
+    };
     const s = pilot(i, config);
     if (s.state !== "finished")
       throw new Error(
@@ -53,7 +60,7 @@ for (const controller of ["motors", "anchors"] as const) {
     let k = 0;
     for (let t = 0; t < replay.duration; t++) {
       while (replay.frames[k]?.tick <= t)
-        fresh.setInput(replay.frames[k++].input);
+        fresh.applyReplayFrame(replay.frames[k++]);
       fresh.step();
     }
     if (JSON.stringify(fresh.summary()) !== JSON.stringify(s.summary()))
@@ -81,6 +88,7 @@ for (const controller of ["motors", "anchors"] as const) {
       landedRouteDyno: s.landedRouteDyno,
       longestFlight: s.longestFlight,
       undercling: s.undercling,
+      ...(route.handoff ? { handSwap: s.handSwap, deadpoints: s.deadpoints } : {}),
       remainingReserve: s.reserve,
       overallReserve: s.energy,
       config,

@@ -1,5 +1,18 @@
 # Crux Motion candidate validation
 
+## Switchback and Granite Lip
+
+This update adds catch cues, a hand swap and optional supported deadpoint on Switchback, and a Sloper with a visible balance warning on Granite Lip. Standard Sloper play uses a Jug fist. The curved hand is available as a camera trial from Grip Lab. The recorded Warmup comparison can toggle catch cues through Settings.
+
+| Check | Result |
+| --- | --- |
+| Unit and physics | 151 passed. Coverage includes a mirrored hand swap, deliberate two-hand release during a match, occlusion of the receiving hand, recentering during a deadpoint, and a Sloper recovery followed by a sustained sideways slip. [Unit results](unit-results.json) |
+| Campaign | Both controllers cleared all 20 boulders and reproduced their results in fresh simulations. Both cleared Switchback by the swap, the crossover and the low recovery line. The reference Switchback replay lands the supported deadpoint. [Hand anchors](campaign-results.json) · [Joint motors](motor-campaign-results.json) |
+| Camera controls | At 10 and 15 generated observations per second, Switchback cleared via both the swap and the crossover with all generated hand landmarks inside the frame. Edge ran the Granite Lip camera entry, caught the Sloper with the curved grip, and released by straightening and spreading the fingers. [Camera and physics fixtures](../game/tests/next-moves.test.ts) · [Browser results](web-results.json) |
+| Browser | 24 Edge checks passed. The result print shows the ordered hand contacts and supported catch. The catch cue setting survives reload. The production subpath check resolved all assets, fit the responsive wall and verified both inference workers. [Switchback result](screenshots/switchback-attempt.jpg) · [Granite Lip catch](screenshots/granite-lip.jpg) · [Browser performance](web-subpath-perf.json) |
+
+A live player trial is pending. The suggested first session uses Warmup with catch cues on and off, followed by Switchback and the Granite Lip fist. [Design and playtest plan](../research/CORE_GAMEPLAY_NEXT.md) · [Local recording presets](RECORDED_TESTS.md)
+
 ## Featured climbs release
 
 The local release was packaged at `2026-11-28T09:57:08.380Z` with source hash `82374f88d33da951ab0130fd85f21b313f6cc473fa8cd85a2cae0c5cf4361aac`. The Pages workflow rebuilds from the pushed commit on Linux.

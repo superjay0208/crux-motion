@@ -1,5 +1,7 @@
 # Recorded camera and gameplay tests
 
+For the November 28 gameplay update, choose **Warmup Buckets · reach and 3 grips**, **Switchback · hand swap and deadpoint**, or **Granite Lip · Sloper balance** from **Record a local play test**. Warmup recordings include whether **Catch cues** were active. Granite Lip recordings identify the Jug or curved-fingers trial. Each catch now records the hand and hold, plus the deadpoint result where applicable. The old recordings remain compatible.
+
 Added November 9, 2026 at the user's request; updated November 12 after inspecting six saved personal attempts. [Current research and ports](../research/CONTROL_FOUNDATIONS.md) follows the failed mirrored-control iteration. [Current centering behavior](CENTERING.md) adds fast recovery and a following view. Browser inspection currently fails during tool startup; the user can operate recording directly.
 
 ## Start the test

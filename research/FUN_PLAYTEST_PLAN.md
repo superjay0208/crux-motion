@@ -1,5 +1,7 @@
 # Crux Motion playtest and design plan
 
+Ricochet rehearsal, The Undertow and the two-pitch Freerider outing described below shipped in November 2026. The follow-up plan tests ordinary transfers, hand swaps, supported deadpoints and Sloper input. [Next gameplay experiments](CORE_GAMEPLAY_NEXT.md)
+
 ## Recommendation
 
 Prototype one memorable move on Ricochet, then give that move a purpose on a wall with two solutions. Keep the smaller rehearsal and the larger adventure as distinct experiences. A player should be able to say what they intended, see the avatar do it, and decide for themselves to try again.

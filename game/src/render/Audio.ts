@@ -4,6 +4,7 @@ import type { SimEvent } from "../core/types";
 export class AudioFeedback {
   context: AudioContext | null = null;
   muted = false;
+  catchCues = true;
   private last = 0;
   private ledgeWind: { stop: () => void } | null = null;
   private capture: MediaStreamAudioDestinationNode | null = null;
@@ -166,7 +167,7 @@ export class AudioFeedback {
           t = c.currentTime,
           p = clamp(e.power || 1, 0.35, 3),
           scale = 0.55 + 0.45 * Math.min(1.35, p / 2),
-          impact = (e as any).impact as string | undefined;
+          impact = e.impact;
         switch (e.kind) {
           case "catch": {
             const isApex = impact === "apex" || /apex/i.test(e.message);
@@ -270,6 +271,14 @@ export class AudioFeedback {
                   0.006,
                 );
               }
+            } else if (e.deadpoint) {
+              this.tone(c, "triangle", 445, 280, t, .044, .065, .0015);
+              this.burst(c, "bandpass", 1940, 1150, 1.8, t, .018, .036);
+            } else if (this.catchCues) {
+              // The initial tick marks contact. A short low note carries the load.
+              this.tone(c, "triangle", 164, 75, t, .06, .078 * scale, .003);
+              this.tone(c, "sine", 915, 385, t, .019, .062 * scale, .001);
+              this.burst(c, "bandpass", 1830, 1160, 1.6, t, .024, .052 * scale);
             } else {
               // Warm low triangle body thud + crisp rock contact tap
               this.tone(

@@ -33,6 +33,8 @@ const names = [
   "The Boulder Problem",
   "Enduro Corner",
   "The Undertow",
+  "Switchback",
+  "Granite Lip",
 ];
 const hints = [
   "Start with relaxed Jug fists near your chest. Lower the supporting fist a little to pull up. Open the other hand, reach toward the glowing hold, then close into a Jug.",
@@ -53,6 +55,8 @@ const hints = [
   "Settle on the thumb pinch, reach wide left to the edge, then change back to a Jug for the bucket.",
   "Work the corner in pairs of moves. Catch each edge, then use the finishing rail to traverse out right.",
   "Follow the jugs around the opening. From SHELF, there’s also a rightward dyno straight to the rail.",
+  "Take RAIL. Trade hands to free your left, or cross straight through. Pull on the planted hand to catch HIGH, or use LOW to recover.",
+  "Close a Jug fist on the rounded Sloper. Keep your weight underneath it and reach for the shelf.",
 ];
 const beats = [
   "B1 · Jugs",
@@ -73,6 +77,8 @@ const beats = [
   "B6 · Lateral crux",
   "B6 · Endurance corner",
   "B4 · Jug line or dyno",
+  "B3 · Hand swap & deadpoint",
+  "B3 · Sloper traverse",
 ];
 const difficulties = [
   "B1",
@@ -87,7 +93,7 @@ const difficulties = [
   "B5",
   "B5",
   "B6",
-  "B4", "B5", "B5", "B6", "B6", "B4",
+  "B4", "B5", "B5", "B6", "B6", "B4", "B3", "B3",
 ];
 export const routes: Route[] = names.map((name, i) => {
   const h: Hold[] = [
@@ -96,6 +102,8 @@ export const routes: Route[] = names.map((name, i) => {
   ];
   let topOffset = 0.32;
   let dyno: Route["dyno"];
+  let topX = 0;
+  let handoff: Route["handoff"];
   switch (i) {
     case 0: // 1. Warmup Buckets (B1 · Jugs) — generous alternating jugs to TOP
       h.push(hold("move-0", -0.22, 1.36, "jug", { checkpoint: true, label: "1", radius: 0.19 }));
@@ -217,11 +225,29 @@ export const routes: Route[] = names.map((name, i) => {
         hold("rim", 0.36, 2.25, "jug", { checkpoint: true, label: "4" }),
         hold("rail", 0.56, 1.83, "jug", { checkpoint: true, label: "DYNO RAIL", match: true, radius: 0.24 }));
       topOffset = 0.14;
+      topX = 0.42;
+      break;
+    case 18:
+      handoff = { rail: "rail", lip: "high", recovery: "low" };
+      h.push(
+        hold("rail", -0.32, 1.42, "jug", { checkpoint: true, label: "RAIL", match: true, matchOffset: 0.17, radius: 0.19 }),
+        hold("high", -0.91, 1.85, "jug", { checkpoint: true, label: "HIGH", radius: 0.14 }),
+        hold("low", -0.96, 1.51, "jug", { checkpoint: true, label: "LOW", radius: 0.17 }),
+      );
+      topX = -1.1;
+      break;
+    case 19:
+      h.push(
+        hold("sloper", -0.28, 1.43, "sloper", { checkpoint: true, label: "SLOPER", radius: 0.18 }),
+        hold("shelf", 0.26, 1.76, "jug", { checkpoint: true, label: "SHELF", radius: 0.195 }),
+        hold("edge", 0.58, 1.99, "crimp", { checkpoint: true, label: "EDGE" }),
+      );
+      topX = 0.55;
       break;
   }
   const topY = Math.max(...h.map((a) => a.p.y)) + topOffset;
   h.push(
-    hold("top", i === 17 ? 0.42 : 0, topY, "jug", {
+    hold("top", topX, topY, "jug", {
       radius: 0.27,
       match: true,
       finish: true,
@@ -230,14 +256,18 @@ export const routes: Route[] = names.map((name, i) => {
   );
   return {
     id: `motion-${String(i + 1).padStart(2, "0")}`,
-    sector: i === 17 ? "grotto" : i < 4 ? "canyon" : i < 8 ? "grotto" : i < 12 ? "alpine" : "freerider",
+    sector: i === 17 ? "grotto" : i >= 18 || (i >= 8 && i < 12) ? "alpine" : i < 4 ? "canyon" : i < 8 ? "grotto" : "freerider",
     twoLines: i === 17 || undefined,
+    handoff,
     topoBranches: i === 8 ? [
       ["start-l", "move-0", "move-1", "top"],
       ["start-r", "move-2", "move-3", "move-4", "move-5", "top"],
     ] : i === 17 ? [
       ["start-l", "shelf", "cove", "lip", "rest", "rim", "top"],
       ["start-r", "shelf", "rail", "top"],
+    ] : handoff ? [
+      ["start-l", "rail", "high", "top"],
+      ["rail", "low", "top"],
     ] : undefined,
     revision: i === 9 || i === 10 ? 3 : [4, 5, 6, 7, 9, 10, 11].includes(i) ? 2 : 1,
     name,
@@ -246,7 +276,7 @@ export const routes: Route[] = names.map((name, i) => {
     difficulty: difficulties[i],
     holds: h,
     start: ["start-l", "start-r"],
-    goal: i === 17 ? "none" : i >= 12 ? "circuit" : dyno ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : "none",
+    goal: i >= 12 && i <= 16 ? "circuit" : dyno && i !== 17 ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : i === 19 ? "sloper" : "none",
     dyno,
     theme: ["#7ce3c6", "#f3ba77", "#a3bbed"][i % 3],
     fallY: -1.6,
@@ -256,6 +286,7 @@ export const gripNames: Record<Grip, string> = {
   jug: "Jug",
   crimp: "Crimp",
   pinch: "Pinch",
+  sloper: "Sloper",
   release: "Release",
   unknown: "Uncertain",
 };
@@ -263,13 +294,15 @@ export const gripCues: Record<Grip, string> = {
   jug: "Relaxed fist",
   crimp: "Claw hook · bend finger joints, palm open",
   pinch: "Touch thumb & index tips out in front (beak/O-pinch)",
+  sloper: "Hold fingers close together and gently curved",
   release: "Let go · fingers straight and spread",
   unknown: "Hold a clear shape in view",
 };
 
 
-export function holdAction(hold: Hold, assisted = false) {
+export function holdAction(hold: Hold, assisted = false, curvedSloper = false) {
   if (hold.direction.y < -0.5) return "Undercling · palm up";
+  if (hold.kind === "sloper") return curvedSloper ? "Sloper · curved fingers" : "Sloper · Jug fist";
   const grip = gripNames[hold.kind];
   if (Math.abs(hold.direction.x) >= 0.5 && !assisted) return grip + " · palm sideways";
   return grip;

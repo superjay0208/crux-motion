@@ -1,5 +1,5 @@
 import { analyzeTest, type TestFrame } from "./analysis";
-export type TestScenario = "reach" | "cross" | "dyno" | "swing" | "centering";
+export type TestScenario = "reach" | "cross" | "dyno" | "swing" | "centering" | "handoff" | "sloper";
 export const isLocalRecordingServer = () =>
   typeof location === "undefined" ||
   ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
@@ -42,6 +42,16 @@ export function testPrompt(scenario: TestScenario, seconds: number) {
     if (seconds < 15)
       return "One Jug and one open hand: slowly cross and uncross twice. Watch L and R.";
     return "Both Jug grips to start. Try the crossing route; keep each anatomical hand's identity.";
+  }
+  if (scenario === "handoff") {
+    if (seconds < 15) return "Hold two relaxed Jug fists near your chest. Leave room for your wrists to pass each other.";
+    if (seconds < 36) return "Match RAIL. Give the right hand time to settle, then take the left hand off.";
+    return "Pull with the hand on RAIL and reach for HIGH. Use LOW if the high catch passes.";
+  }
+  if (scenario === "sloper") {
+    if (seconds < 15) return "Start with two relaxed Jug fists near your chest.";
+    if (seconds < 36) return "Catch SLOPER with the grip shown beside it. Keep your weight underneath.";
+    return "Ease gently sideways, then return under the Sloper when the arrow appears. Reach to SHELF.";
   }
   if (seconds < 15)
     return "Both Jug grips. Prepare to extend, pull down, release both, then reach and catch.";

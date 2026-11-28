@@ -1,10 +1,12 @@
 import type { Simulation } from "../core/Simulation";
 import {
   hands,
+  holdPatch,
   type Hold,
   type Hand,
   type Grip,
   type SimEvent,
+  type ImpactKind,
 } from "../core/types";
 import { v, add, sub, mul, clamp, dist, ik, type V } from "../core/math";
 import { holdAction } from "../core/levels";
@@ -38,10 +40,13 @@ const graniteCuts: Record<string, Path2D> = Object.fromEntries(Object.entries({
   "motion-15": "M -.04 .73 L -.12 1.15 -.18 1.43 -.12 1.64 -.19 1.92 -.09 2.18 -.14 2.44 -.03 2.91 .10 3.19 .01 2.78 .10 2.45 .22 2.19 .13 1.96 .20 1.68 .09 1.43 .07 1.14 Z",
   "motion-16": "M -.53 1.70 l .18 .10 .18 .01 -.17 -.04 Z M .43 1.31 l -.07 .35 -.09 .12 .04 -.22 Z M -.31 2.01 l .24 .10 .18 -.02 -.24 -.02 Z",
   "motion-18": "M -.95 1.35 L -.77 1.68 -.64 1.93 -.35 2.14 .1 2.24 .69 2.43 .77 2.52 .03 2.41 -.44 2.29 -.71 2.05 -.91 1.71 Z",
+  "motion-19": "M .38 1.17 L .15 1.27 -.52 1.34 -.78 1.50 -1.19 1.92 -1.32 2.31 -1.14 2.14 -.90 1.94 -.70 1.68 -.42 1.46 .14 1.34 Z",
+  "motion-20": "M -.63 1.14 L -.50 1.43 -.19 1.56 .12 1.60 .42 1.81 .73 2.10 .76 2.27 .57 2.05 .26 1.89 .03 1.76 -.30 1.63 -.59 1.48 Z",
   "motion-17": "M -.46 .70 L -.31 1.38 -.12 1.66 -.25 1.92 -.05 2.16 .25 2.19 .45 2.26 .14 2.16 -.10 2.12 -.31 1.94 -.19 1.64 -.37 1.38 Z",
 }).map(([id, d]) => [id, new Path2D(d)]));
 
-type ImpactKind = "launch" | "dyno" | "apex" | "finish";
+const SLOPER_FACE = new Path2D("M -1.07 .21 Q -.97 -.18 -.56 -.50 Q -.24 -.74 .22 -.61 Q .72 -.62 .99 -.19 L 1.09 .18 Q .89 .45 .43 .51 Q -.17 .59 -.75 .39 Z");
+const SLOPER_LIP = new Path2D("M -.82 -.08 Q -.57 -.49 -.16 -.48 Q .32 -.53 .76 -.22 L .54 -.23 Q .08 -.38 -.38 -.29 Z");
 
 /** World-space architectural plywood wall volumes (triangles around an apex). */
 const WALL_VOLUMES: {
@@ -91,6 +96,7 @@ export class Renderer {
     typeof matchMedia === "function" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches;
   dynoFocus = 0;
+  catchCues = true;
   impactFrame: {
     timer: number;
     duration: number;
@@ -326,7 +332,7 @@ export class Renderer {
     // 6. Next target topo ring
     if (showIntent && s.state !== "finished" && nextHold) {
       const p = this.toScreen(nextHold.p),
-        r = (nextHold.radius + 0.072) * this.scale;
+        r = (nextHold.radius + (nextHold.matchOffset ?? 0) * 0.65 + 0.072) * this.scale;
       ctx.strokeStyle = "rgba(244, 239, 230, 0.68)";
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 5]);
@@ -336,7 +342,7 @@ export class Renderer {
       ctx.setLineDash([]);
       // Place the target caption beside the stone, clear of the route above it.
       const action = nextHold.finish ? "MATCH TOP" : "NEXT";
-      const caption = action + "  /  " + holdAction(nextHold, s.assisted).toUpperCase();
+      const caption = action + "  /  " + holdAction(nextHold, s.assisted, s.curvedSloper).toUpperCase();
       ctx.font = '700 12px "BarlowCondensed", sans-serif';
       const width = Math.ceil(ctx.measureText(caption).width) + 14;
       const right = p.x + r + 10;
@@ -898,18 +904,15 @@ export class Renderer {
     const c = this.ctx,
       p = this.toScreen(h.p),
       r = h.radius * this.scale,
-      plate = prints[h.finish ? "top" : h.kind];
+      plate = h.kind === "sloper" ? undefined : prints[h.finish ? "top" : h.kind];
 
     if (showIntent && s.state !== "finished") {
       const reaching = hands.find((side) => {
         if (s.contacts[side]) return false;
         const aim = s.rig.aim(side, s.input);
         if (dist(aim, h.p) <= h.radius + 0.08) return true;
-        if (h.match) {
-          const patch = add(h.p, v(side === "left" ? -0.09 : 0.09, 0));
-          return dist(aim, patch) <= h.radius * 0.75 + 0.08;
-        }
-        return false;
+        const patch = holdPatch(h, side);
+        return dist(aim, patch.center) <= patch.radius + 0.08;
       });
       if (reaching) {
         const ringColor = WRIST_TAPE[reaching];
@@ -938,9 +941,33 @@ export class Renderer {
     else if (Math.abs(h.direction.x) > 0.2)
       c.rotate(-Math.atan2(h.direction.x, h.direction.y));
 
-    const width = r * (h.kind === "pinch" && !h.finish ? 1.15 : 2.24);
+    const width = h.matchOffset ? 2 * h.matchOffset * this.scale + 1.36 * r :
+      r * (h.kind === "pinch" && !h.finish ? 1.15 : 2.24);
     const height = r * (h.finish ? 1.35 : h.kind === "crimp" ? 0.73 : h.kind === "pinch" ? 2.22 : 1.50);
-    if (plate.complete && plate.naturalWidth) {
+    if (h.kind === "sloper") {
+      c.save();
+      c.scale(r, r);
+      const stone = c.createLinearGradient(0, -.61, .15, .48);
+      stone.addColorStop(0, "#dad5bd");
+      stone.addColorStop(.43, "#a49aa0");
+      stone.addColorStop(1, "#565362");
+      c.fillStyle = stone;
+      c.fill(SLOPER_FACE);
+      c.strokeStyle = "#353846";
+      c.lineWidth = .05;
+      c.stroke(SLOPER_FACE);
+      c.fillStyle = "#f0e7ce";
+      c.fill(SLOPER_LIP);
+      c.strokeStyle = "#514c5d";
+      c.lineWidth = .025;
+      for (let row = 0; row < 3; row++) {
+        c.beginPath();
+        c.moveTo(-.66 + row * .08, -.08 + row * .11);
+        c.quadraticCurveTo(-.16, -.20 + row * .14, .67 - row * .1, -.03 + row * .12);
+        c.stroke();
+      }
+      c.restore();
+    } else if (plate?.complete && plate.naturalWidth) {
       c.save();
       if (h.p.x < 0) c.scale(-1, 1);
       c.rotate(Math.sin(h.p.y * 13 + h.p.x * 4) * 0.08);
@@ -962,7 +989,7 @@ export class Renderer {
 
     // Dual match zone arcs + TOP volume stamp
     if (h.match) {
-      const patchOffset = Math.min(0.084 * this.scale, r * 0.5);
+      const patchOffset = (h.matchOffset ?? Math.min(0.084, h.radius * 0.5)) * this.scale;
       for (const [sign, tint] of [
         [-1, "#4d8ef7cc"],
         [1, "#f2a93bcc"],
@@ -1189,6 +1216,7 @@ export class Renderer {
     grip: Grip,
     skin: string,
     highStrain: boolean,
+    compression: number,
   ) {
     const c = this.ctx;
     const ep = this.toScreen(elbowWorld);
@@ -1216,6 +1244,7 @@ export class Renderer {
     const gStr = grip as string;
     c.save();
     c.translate(hp.x, hp.y);
+    if (compression > 0) c.scale(1 + compression * .1, 1 - compression * .23);
     c.strokeStyle = "#171310";
     c.lineWidth = 1.25;
     c.lineCap = "round";
@@ -1286,6 +1315,20 @@ export class Renderer {
         c.beginPath();
         c.arc(kx, -u * 1.85, u * 0.4, 0, Math.PI * 2);
         c.fill();
+      }
+    } else if (gStr === "sloper") {
+      c.fillStyle = handFill;
+      c.beginPath();
+      c.ellipse(0, u * .45, u * 1.8, u * 1.45, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      for (let finger = 0; finger < 4; finger++) {
+        const x = (finger - 1.5) * u * .86;
+        const y = -u * (2.4 - .36 * Math.abs(finger - 1.5));
+        c.beginPath();
+        c.roundRect(x - u * .42, y, u * .84, u * 2.6, u * .42);
+        c.fill();
+        c.stroke();
       }
     } else if (gStr === "pinch") {
       // Opposed thumb + 4-finger clamp squeezing inward from opposite sides
@@ -1464,6 +1507,24 @@ export class Renderer {
         !!contact &&
         (contact.load > 1.15 || contact.drift > 0.025 || strainVal > 0.72);
 
+      if (contact && this.catchCues) {
+        this.drawContactChalk(this.toScreen(contact.anchor), accent, contact.age);
+      }
+      if (contact?.sloperWarning) {
+        c.save();
+        c.translate(hp.x, hp.y + 18);
+        c.scale(contact.sloperWarning, 1);
+        c.strokeStyle = "#ffe4a1";
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(-8, 0);
+        c.lineTo(7, 0);
+        c.moveTo(2, -4);
+        c.lineTo(7, 0);
+        c.lineTo(2, 4);
+        c.stroke();
+        c.restore();
+      }
       if (highStrain) {
         const sev = clamp(
             Math.max(
@@ -1579,6 +1640,34 @@ export class Renderer {
     c.restore();
   }
 
+  private drawContactChalk(p: V, tape: string, age: number) {
+    const c = this.ctx;
+    const r = clamp(this.scale * .065, 12, 20);
+    c.save();
+    c.translate(p.x, p.y);
+    c.lineCap = "round";
+    c.lineWidth = 4.5;
+    c.strokeStyle = "#292e31";
+    c.beginPath();
+    c.arc(0, 0, r, .12 * Math.PI, .88 * Math.PI);
+    c.stroke();
+    c.strokeStyle = tape;
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.globalAlpha = this.reduced ? .9 : clamp(1 - age / .52, .35, 1);
+    c.strokeStyle = "#fff0cd";
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(-r * .67, r * .83);
+    c.lineTo(-r * .77, r);
+    c.moveTo(0, r + 3);
+    c.lineTo(0, r + 7);
+    c.moveTo(r * .67, r * .83);
+    c.lineTo(r * .77, r);
+    c.stroke();
+    c.restore();
+  }
+
   private drawClimberArm(
     s: Simulation,
     side: Hand,
@@ -1613,16 +1702,15 @@ export class Renderer {
     const highStrain =
       !!contact &&
       (contact.load > 1.15 || contact.drift > 0.025 || strainVal > 0.72);
-    const shownGrip: Grip =
-      s.input[side].grip === "unknown" && contact
-        ? contact.hold.kind
-        : s.input[side].grip;
-
-    this.drawHandPose(elbow, hand, side, shownGrip, skinFore, highStrain);
+    const shownGrip = contact && (this.catchCues || s.input[side].grip === "unknown" || contact.hold.kind === "sloper")
+      ? contact.hold.kind
+      : s.input[side].grip;
+    const compression = this.catchCues && contact && !this.reduced ? clamp(1 - contact.age / .14, 0, 1) : 0;
+    this.drawHandPose(elbow, hand, side, shownGrip, skinFore, highStrain, compression);
   }
 
   private effect(e: SimEvent, s: Simulation) {
-    const impact = (e as { impact?: ImpactKind }).impact;
+    const impact = e.impact;
     const isApex = impact === "apex" || e.message.includes("Apex");
     const isDynoCatch =
       !isApex &&
@@ -1738,10 +1826,10 @@ export class Renderer {
         bg: "rgba(24, 21, 18, 0.90)",
         emphasis: true,
       });
-    } else if (e.kind === "catch" && /clean/i.test(e.message)) {
+    } else if (e.kind === "catch" && (e.deadpoint || (!this.catchCues && /clean/i.test(e.message)))) {
       this.callouts.push({
         p: { ...e.p },
-        text: "CLEAN CATCH",
+        text: e.deadpoint ? "DEADPOINT" : "CLEAN CATCH",
         age: 0,
         duration: 0.9,
         color: "#f4efe6",
