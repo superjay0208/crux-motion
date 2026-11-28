@@ -95,7 +95,7 @@ test("landing page loads with zero runtime errors, zero 4xx/5xx responses, and z
   await expect(page.locator("#practice-start")).toBeVisible();
   await expect(page.locator("#wall")).toBeVisible();
   await expect(page.locator("#front-boulder-grid .boulder-card")).toHaveCount(
-    12,
+    17,
   );
   await expect(
     page.locator("#front-boulder-grid .boulder-card[disabled]"),
@@ -145,7 +145,7 @@ test("the field guide draws route-specific maps and opens each sector on a phone
   const guards = attachRuntimeGuards(page);
   await page.goto("/");
   const maps = page.locator(".card-topo");
-  await expect(maps).toHaveCount(12);
+  await expect(maps).toHaveCount(17);
   const printedMaps = await maps.evaluateAll(nodes => nodes.map(n => (n as HTMLCanvasElement).toDataURL()));
   expect(new Set(printedMaps).size).toBeGreaterThan(9);
   await expect(page.locator("#wall-label")).toHaveText("Ember Canyon");
@@ -365,10 +365,10 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
     )
     .toBe(true);
 
-  // Open #routes-button, verify 12 unlocked routes, select Cross-Body (route 5), and capture crossed-arm beta frame
+  // Open #routes-button, verify 17 unlocked routes, select Cross-Body (route 5), and capture crossed-arm beta frame
   await page.locator("#routes-button").click();
   await expect(page.locator("#modal")).toHaveAttribute("open", "");
-  await expect(page.locator("#modal [data-route]")).toHaveCount(12);
+  await expect(page.locator("#modal [data-route]")).toHaveCount(17);
   await expect(page.locator("#modal [data-route][disabled]")).toHaveCount(0);
   await page.locator('#modal [data-route="5"]').click();
   await expect(page.locator("#modal")).not.toHaveAttribute("open", "");
@@ -392,6 +392,40 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
     quality: 90,
   });
 
+  guards.assertClean();
+});
+
+test("Freerider map follows catches, resets on retry and leaves the original atlas clean", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const guards = attachRuntimeGuards(page);
+  await page.goto("/?route=motion-15");
+  await expect(page.locator(".fr-history")).toContainText("Monster");
+  await page.locator("#practice-start").click();
+  const map = page.locator("#freerider-map");
+  await expect(map).toBeVisible();
+  await expect(map.locator(".fr-station.current")).toContainText("Monster Offwidth");
+  const wall = (await page.locator("#wall").boundingBox())!;
+  expect((await map.boundingBox())!.x).toBeGreaterThan(wall.x + wall.width);
+  const player = map.locator(".fr-you");
+  const start = await player.getAttribute("cy");
+  await page.locator("#resume").click();
+  await expect(page.locator("#game-overlay")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.cruxMotion.snapshot.tick)).toBeGreaterThan(12);
+  await page.screenshot({ path: resolve(screenshotsDir, "freerider-monster.jpg"), type: "jpeg", quality: 91 });
+  await page.locator("#watch-beta").click();
+  await expect.poll(() => player.getAttribute("cy")).not.toBe(start);
+  await expect(page.locator("#result-main")).toHaveText("Back to your climb");
+  await page.locator("#result-main").click();
+  await expect(player).toHaveAttribute("cy", start!);
+  await page.locator("#next-route").click();
+  await expect(map.locator(".fr-station.current")).toContainText("The Boulder Problem");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await map.scrollIntoViewIfNeeded();
+  const box = (await map.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await page.goto("/?route=motion-12&mode=practice");
+  await expect(map).toBeHidden();
   guards.assertClean();
 });
 

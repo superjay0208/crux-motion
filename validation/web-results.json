@@ -83,12 +83,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 85,
+                  "duration": 95,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.011Z",
+                  "startTime": "2026-11-28T07:09:26.797Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -117,12 +117,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 103,
+                  "duration": 127,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.114Z",
+                  "startTime": "2026-11-28T07:09:26.910Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +151,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 295,
+                  "duration": 308,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.225Z",
+                  "startTime": "2026-11-28T07:09:27.048Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -170,7 +170,7 @@
           "column": 1
         },
         {
-          "title": "all twelve demonstration recordings are valid semantic inputs",
+          "title": "all seventeen demonstration recordings are valid semantic inputs",
           "ok": true,
           "tags": [],
           "tests": [
@@ -185,12 +185,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 176,
+                  "duration": 223,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.527Z",
+                  "startTime": "2026-11-28T07:09:27.366Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -198,7 +198,7 @@
               "status": "expected"
             }
           ],
-          "id": "381c53c131d04f5e8243-e49f242cb6ab40783196",
+          "id": "381c53c131d04f5e8243-9217210161cf393ad135",
           "file": "assets.spec.ts",
           "line": 50,
           "column": 1
@@ -219,12 +219,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 23,
+                  "duration": 26,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.711Z",
+                  "startTime": "2026-11-28T07:09:27.604Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -253,12 +253,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 84,
+                  "duration": 71,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.742Z",
+                  "startTime": "2026-11-28T07:09:27.640Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -287,12 +287,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 6,
+                  "duration": 7,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.833Z",
+                  "startTime": "2026-11-28T07:09:27.719Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -329,7 +329,7 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9331,
+                  "duration": 8525,
                   "errors": [],
                   "stdout": [
                     {
@@ -338,7 +338,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:46.873Z",
+                  "startTime": "2026-11-28T07:09:27.753Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -375,12 +375,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 898,
+                  "duration": 900,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:56.523Z",
+                  "startTime": "2026-11-28T07:09:36.643Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -409,12 +409,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 983,
+                  "duration": 788,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:57.440Z",
+                  "startTime": "2026-11-28T07:09:37.557Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -443,12 +443,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4509,
+                  "duration": 3781,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:27:58.438Z",
+                  "startTime": "2026-11-28T07:09:38.365Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -459,6 +459,40 @@
           "id": "a8475ef9564cfbc88065-d6075f8645deabcff1c8",
           "file": "gameplay.spec.ts",
           "line": 125,
+          "column": 1
+        },
+        {
+          "title": "Freerider map follows catches, resets on retry and leaves the original atlas clean",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4956,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-28T07:09:42.163Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a8475ef9564cfbc88065-dc7e4768e4dae0172f02",
+          "file": "gameplay.spec.ts",
+          "line": 317,
           "column": 1
         },
         {
@@ -477,12 +511,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2306,
+                  "duration": 2260,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:28:02.967Z",
+                  "startTime": "2026-11-28T07:09:47.137Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -492,7 +526,7 @@
           ],
           "id": "a8475ef9564cfbc88065-8800db3bc896a78b7f89",
           "file": "gameplay.spec.ts",
-          "line": 317,
+          "line": 362,
           "column": 1
         },
         {
@@ -511,12 +545,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 505,
+                  "duration": 510,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:28:05.291Z",
+                  "startTime": "2026-11-28T07:09:49.406Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -526,7 +560,7 @@
           ],
           "id": "a8475ef9564cfbc88065-f578ad5ef7b45f91d4e9",
           "file": "gameplay.spec.ts",
-          "line": 401,
+          "line": 446,
           "column": 3
         },
         {
@@ -545,12 +579,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 517,
+                  "duration": 522,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:28:05.809Z",
+                  "startTime": "2026-11-28T07:09:49.926Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -560,7 +594,7 @@
           ],
           "id": "a8475ef9564cfbc88065-20155ff8ed15754e1d86",
           "file": "gameplay.spec.ts",
-          "line": 401,
+          "line": 446,
           "column": 3
         },
         {
@@ -579,12 +613,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 556,
+                  "duration": 499,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:28:06.340Z",
+                  "startTime": "2026-11-28T07:09:50.457Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -594,7 +628,7 @@
           ],
           "id": "a8475ef9564cfbc88065-faf95ff07093d108abde",
           "file": "gameplay.spec.ts",
-          "line": 401,
+          "line": 446,
           "column": 3
         },
         {
@@ -613,12 +647,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5265,
+                  "duration": 4198,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:28:06.910Z",
+                  "startTime": "2026-11-28T07:09:50.967Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -628,7 +662,7 @@
           ],
           "id": "a8475ef9564cfbc88065-7889a93c0342341914c4",
           "file": "gameplay.spec.ts",
-          "line": 434,
+          "line": 479,
           "column": 1
         },
         {
@@ -647,12 +681,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3422,
+                  "duration": 3994,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-28T04:28:12.188Z",
+                  "startTime": "2026-11-28T07:09:55.175Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -662,7 +696,7 @@
           ],
           "id": "a8475ef9564cfbc88065-4924a094870db2e1141f",
           "file": "gameplay.spec.ts",
-          "line": 493,
+          "line": 538,
           "column": 1
         }
       ]
@@ -670,9 +704,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-28T04:27:44.559Z",
-    "duration": 31730.078,
-    "expected": 17,
+    "startTime": "2026-11-28T07:09:25.035Z",
+    "duration": 34819.095,
+    "expected": 18,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

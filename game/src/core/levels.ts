@@ -27,6 +27,11 @@ const names = [
   "Ricochet",
   "Vice Grip",
   "The King Line",
+  "Freeblast Slab",
+  "Hollow Flake",
+  "Monster Offwidth",
+  "The Boulder Problem",
+  "Enduro Corner",
 ];
 const hints = [
   "Start with relaxed Jug fists near your chest. Lower the supporting fist a little to pull up. Open the other hand, reach toward the glowing hold, then close into a Jug.",
@@ -41,6 +46,11 @@ const hints = [
   "Match the offset launch bucket, build lateral swing, and launch a two-hand dyno across the wall.",
   "Match LAUNCH on the right. Swing left, open both hands, and catch across the gap. Turn your palm sideways for the pinch above.",
   "Six-move king line: pinch off the ground, breathe on the REST jug, dyno the gap, and crimp to TOP.",
+  "Follow the edges right, then ease back left. Keep one hand settled while the other changes grip.",
+  "Start on the high flake. Reach down and left to the LOW jug before turning back up the seam.",
+  "Work up the two lips of the crack. Alternate your pinches and turn your palm sideways on the marked rails.",
+  "Settle on the thumb pinch, reach wide left to the edge, then change back to a Jug for the bucket.",
+  "Work the corner in pairs of moves. Catch each edge, then use the finishing rail to traverse out right.",
 ];
 const beats = [
   "B1 · Jugs",
@@ -55,6 +65,11 @@ const beats = [
   "B5 · Rightward Dyno",
   "B5 · Leftward Dyno",
   "B6 · Full Boulder",
+  "B4 · Precision slab",
+  "B5 · Descending traverse",
+  "B5 · Opposing pinches",
+  "B6 · Lateral crux",
+  "B6 · Endurance corner",
 ];
 const difficulties = [
   "B1",
@@ -69,6 +84,7 @@ const difficulties = [
   "B5",
   "B5",
   "B6",
+  "B4", "B5", "B5", "B6", "B6",
 ];
 export const routes: Route[] = names.map((name, i) => {
   const h: Hold[] = [
@@ -155,6 +171,40 @@ export const routes: Route[] = names.map((name, i) => {
       h.push(hold("move-4", -0.19, 2.68, "crimp", { checkpoint: true, label: "5" }));
       topOffset = 0.28;
       break;
+    case 12:
+      h.push(hold("knob", 0.18, 1.40, "crimp", { checkpoint: true, label: "1" }),
+        hold("buttress", 0.42, 1.67, "jug", { checkpoint: true, label: "2" }),
+        hold("edge", 0.09, 1.77, "crimp", { checkpoint: true, label: "3" }),
+        hold("exit", -0.29, 1.95, "crimp", { checkpoint: true, label: "4" }));
+      break;
+    case 13:
+      h.push(hold("flake", 0.28, 1.51, "pinch", { checkpoint: true, label: "FLAKE" }),
+        hold("down", -0.16, 1.28, "jug", { checkpoint: true, label: "LOW" }),
+        hold("rail", -0.49, 1.53, "jug", { checkpoint: true, label: "RAIL" }),
+        hold("seam", -0.27, 1.84, "pinch", { checkpoint: true, label: "4" }),
+        hold("lip", 0.03, 2.07, "jug", { checkpoint: true, label: "5" }));
+      break;
+    case 14:
+      h.push(hold("left-lip", -0.24, 1.41, "pinch", { checkpoint: true, label: "1", direction: v(0.7, 0.71) }),
+        hold("right-lip", 0.26, 1.68, "pinch", { checkpoint: true, label: "2", direction: v(-0.7, 0.71) }),
+        hold("wedge", -0.18, 1.91, "jug", { checkpoint: true, label: "WEDGE" }),
+        hold("rib", 0.32, 2.18, "pinch", { checkpoint: true, label: "4" }),
+        hold("cap", -0.12, 2.44, "pinch", { checkpoint: true, label: "5" }));
+      break;
+    case 15:
+      h.push(hold("edge", -0.15, 1.43, "crimp", { checkpoint: true, label: "1" }),
+        hold("thumb", 0.32, 1.67, "pinch", { checkpoint: true, label: "THUMB" }),
+        hold("reach", -0.42, 1.79, "crimp", { checkpoint: true, label: "REACH" }),
+        hold("bucket", -0.14, 2.08, "jug", { checkpoint: true, label: "BUCKET" }));
+      break;
+    case 16:
+      h.push(hold("corner", -0.31, 1.4, "pinch", { checkpoint: true, label: "1" }),
+        hold("edge", -0.03, 1.66, "crimp", { checkpoint: true, label: "2" }),
+        hold("seam", -0.26, 1.91, "pinch", { checkpoint: true, label: "3" }),
+        hold("shelf", 0.04, 2.15, "jug", { checkpoint: true, label: "4" }),
+        hold("out", 0.43, 2.22, "crimp", { checkpoint: true, label: "OUT" }),
+        hold("exit", 0.25, 2.48, "jug", { checkpoint: true, label: "6" }));
+      break;
   }
   const topY = Math.max(...h.map((a) => a.p.y)) + topOffset;
   h.push(
@@ -167,7 +217,7 @@ export const routes: Route[] = names.map((name, i) => {
   );
   return {
     id: `motion-${String(i + 1).padStart(2, "0")}`,
-    sector: i < 4 ? "canyon" : i < 8 ? "grotto" : "alpine",
+    sector: i < 4 ? "canyon" : i < 8 ? "grotto" : i < 12 ? "alpine" : "freerider",
     topoBranches: i === 8 ? [
       ["start-l", "move-0", "move-1", "top"],
       ["start-r", "move-2", "move-3", "move-4", "move-5", "top"],
@@ -179,7 +229,7 @@ export const routes: Route[] = names.map((name, i) => {
     difficulty: difficulties[i],
     holds: h,
     start: ["start-l", "start-r"],
-    goal: dyno ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : "none",
+    goal: i >= 12 ? "circuit" : dyno ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : "none",
     dyno,
     theme: ["#7ce3c6", "#f3ba77", "#a3bbed"][i % 3],
     fallY: -1.6,

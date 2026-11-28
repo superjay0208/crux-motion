@@ -1,19 +1,19 @@
 {
   "kind": "Real browser execution on five generated blank frames per provider; not human tracking accuracy or motion-to-photon latency",
   "url": "http://127.0.0.1:4318/diagnostics.html",
-  "recordedAt": "2026-11-28T04:28:12.155Z",
+  "recordedAt": "2026-11-28T07:09:55.154Z",
   "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
   "reports": [
     {
       "provider": "paired",
       "frames": 5,
-      "initializationAndRunMs": 955.5,
+      "initializationAndRunMs": 991.4000000003725,
       "inferenceMs": [
-        561.5,
-        17.899999999906868,
-        17.600000000093132,
-        17.5999999998603,
-        18.0999999998603
+        565.7999999988824,
+        12.099999999627471,
+        14.600000001490116,
+        17.90000000037253,
+        16.90000000037253
       ],
       "detectedHands": 0,
       "pass": true,
@@ -22,13 +22,13 @@
     {
       "provider": "holistic",
       "frames": 5,
-      "initializationAndRunMs": 3537,
+      "initializationAndRunMs": 2651.7999999988824,
       "inferenceMs": [
-        3267.399999999907,
-        13.399999999906868,
-        12,
-        11.699999999953434,
-        11.899999999906868
+        2367,
+        11,
+        9.300000000745058,
+        10.5,
+        10.199999999254942
       ],
       "detectedHands": 0,
       "pass": true,

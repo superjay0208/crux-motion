@@ -1106,6 +1106,7 @@ export class Simulation {
   get objectiveMet() {
     switch (this.route.goal) {
       case "flight": return this.route.dyno ? this.landedRouteDyno : this.flew;
+      case "circuit": return this.route.holds.every(h => !h.checkpoint || this.visited.has(h.id));
       case "cross": return this.crossed;
       case "undercling": return this.undercling;
       default: return true;
@@ -1113,6 +1114,7 @@ export class Simulation {
   }
   get objectiveCue() {
     if (this.objectiveMet) return "";
+    if (this.route.goal === "circuit") return "Touch every marked hold";
     const transfer = this.route.dyno;
     if (transfer) {
       const from = this.route.holds.find(h => h.id === transfer.from[0])!;
@@ -1136,7 +1138,7 @@ export class Simulation {
       if (route.goal === "cross") return route.holds.find(h => h.checkpoint);
     }
     const finish = route.holds.find(h => h.finish);
-    if (hands.some(side => this.contacts[side]?.hold.finish)) return finish;
+    if (this.objectiveMet && hands.some(side => this.contacts[side]?.hold.finish)) return finish;
     return route.holds.find(h => h.checkpoint && !this.visited.has(h.id)) ?? finish;
   }
   replay(): Replay {

@@ -34,7 +34,7 @@ export type Hold = {
 export type Route = {
   id: string;
   revision?: number;
-  sector?: "canyon" | "grotto" | "alpine";
+  sector?: "canyon" | "grotto" | "alpine" | "freerider";
   /** Separate printed lines for boulders with alternative approaches. */
   topoBranches?: string[][];
   name: string;
@@ -43,7 +43,7 @@ export type Route = {
   difficulty: string;
   holds: Hold[];
   start: [string, string];
-  goal: "none" | "cross" | "flight" | "undercling";
+  goal: "none" | "cross" | "flight" | "undercling" | "circuit";
   /** Both launch holds (or the same match hold twice), followed by the first airborne catch. */
   dyno?: { from: [string, string]; to: string; lateral?: -1 | 1 };
   theme: string;

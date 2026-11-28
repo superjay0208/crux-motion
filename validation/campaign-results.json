@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T04:24:04.061Z",
+  "generatedAt": "2026-11-28T07:03:20.073Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -273,6 +273,121 @@
         "right": 0.9179764858272915
       },
       "overallReserve": 0.9509401354743047,
+      "config": {
+        "controller": "anchors"
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-13",
+      "name": "Freeblast Slab",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 302,
+      "seconds": 2.5166666666666604,
+      "catches": 6,
+      "crossed": true,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9547719748759456,
+        "right": 0.9408412862885611
+      },
+      "overallReserve": 0.962244236520148,
+      "config": {
+        "controller": "anchors"
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-14",
+      "name": "Hollow Flake",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 336,
+      "seconds": 2.7999999999999927,
+      "catches": 7,
+      "crossed": true,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9623604910851508,
+        "right": 0.9474699004158471
+      },
+      "overallReserve": 0.9529606201318482,
+      "config": {
+        "controller": "anchors"
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-15",
+      "name": "Monster Offwidth",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 336,
+      "seconds": 2.7999999999999927,
+      "catches": 7,
+      "crossed": false,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9542206563163257,
+        "right": 0.947024055473186
+      },
+      "overallReserve": 0.9539436514970104,
+      "config": {
+        "controller": "anchors"
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-16",
+      "name": "The Boulder Problem",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 302,
+      "seconds": 2.5166666666666604,
+      "catches": 6,
+      "crossed": false,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9401259075423452,
+        "right": 0.9587684325202089
+      },
+      "overallReserve": 0.9606689437136389,
+      "config": {
+        "controller": "anchors"
+      },
+      "controller": "anchors"
+    },
+    {
+      "route": "motion-17",
+      "name": "Enduro Corner",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 370,
+      "seconds": 3.083333333333325,
+      "catches": 8,
+      "crossed": true,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9380158015741882,
+        "right": 0.9404006916433467
+      },
+      "overallReserve": 0.9481887292532221,
       "config": {
         "controller": "anchors"
       },

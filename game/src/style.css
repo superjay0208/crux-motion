@@ -2477,3 +2477,28 @@ dialog :is(.setting-row button,select,.topo-card,.secondary,.route-card) {
 [data-grip="pinch"] .grip-symbol { background-image: url("./render/pinch.webp"); }
 .playing .grip-option.active { box-shadow: inset 0 -2px #8c5138; }
 .playing .session-tools button { padding-inline: 5px; }
+#freerider-map {
+  background: #f5ebd2;
+  border: 1px solid #a99b7e;
+  color: #323c36;
+  padding: 6px 8px 0;
+  margin: 4px 0;
+}
+.fr-map-title { display:flex; align-items:baseline; justify-content:space-between; gap:6px; border-bottom:1px solid #c5b99e; padding-bottom:3px; }
+.fr-map-title strong { font: 700 15px/1.05 BarlowCondensed,sans-serif; }
+.fr-map-title span, .fr-chapter span { font: 700 10px/1.2 BarlowCondensed,sans-serif; text-transform:uppercase; letter-spacing:.13em; }
+#freerider-map svg { display:block; width:100%; height:clamp(132px,18vh,155px); }
+.fr-approach,.fr-line { fill:none; stroke:#595f53; stroke-width:1.5; stroke-linejoin:round; }
+.fr-approach { stroke-dasharray:2 2; stroke-width:1; }
+.fr-line.current { stroke:#a53e22; stroke-width:3; }
+.fr-you, .fr-you-key { stroke:#642f23; fill:#ffe6a7; stroke-width:1.6; }
+.fr-station path { fill:none; stroke:#a79d83; stroke-width:.65; }
+.fr-station circle { stroke:#555a50; fill:#eee4ca; }
+.fr-station text { font:600 13px BarlowCondensed,sans-serif; fill:#40483e; }
+.fr-station tspan,.fr-caption { font:700 8px BarlowCondensed,sans-serif; letter-spacing:.12em; fill:#66634e; }
+.fr-station.current text,.fr-station.current tspan { fill:#8d351f; font-weight:800; }
+.fr-station.current path,.fr-station.current circle { stroke:#994c30; }
+.fr-chapter { grid-column:1 / -1; display:flex; align-items:baseline; gap:8px 14px; flex-wrap:wrap; padding:7px 10px; background:#344943; color:#fff0ce; border-left:4px solid #ca8f5f; margin-top:4px; }
+.fr-chapter strong { font:400 22px/1 "Bebas Neue",sans-serif; }
+.fr-chapter small { font-size:11px; }
+.fr-history { color:#fff1d4; font-size:clamp(11px, 1vw, 15px); max-width:48ch; line-height:1.35; }

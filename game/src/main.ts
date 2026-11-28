@@ -16,6 +16,7 @@ import {
 import { v, sub, dist, clamp, add } from "./core/math";
 import { Renderer } from "./render/Renderer";
 import { paintRouteCard, sectors } from "./render/Topo";
+import { FreeriderMap, wallNote } from "./render/FreeriderMap";
 import { AudioFeedback } from "./render/Audio";
 import { Camera, orientationFeatures, returnGuide } from "./tracking/Camera";
 import { HandsFreeGate } from "./tracking/HandsFreeGate";
@@ -54,9 +55,9 @@ function holdDotsHtml(holds: (typeof routes)[number]["holds"]): string {
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 app.innerHTML = `<header class="masthead"><a class="wordmark" href="#" aria-label="Crux Motion home"><span class="mark">▲</span> CRUX<span class="wordmark-motion">MOTION</span></a><button class="text-button" id="about-button">How to climb <span>↗</span></button></header>
-<main class="shell"><section class="intro" id="intro"><h1>Boulder <em>atlas.</em></h1><p class="intro-copy">Climb with your hands. Trace a line through the canyon, sea caves and high granite.</p><div class="launch-actions"><button class="primary" id="camera-start">Climb with webcam <span>↗</span></button><button class="secondary" id="practice-start">Practice with mouse &amp; keys <span>→</span></button></div><p class="privacy-note">Camera tracking runs on your device.</p><div class="front-boulder-section" id="front-boulder-section"><div class="front-boulder-header"><span>CHOOSE A BOULDER</span><span id="intro-cleared-count">0 / 12 SENT</span></div><div class="front-boulder-grid" id="front-boulder-grid"></div></div></section>
+<main class="shell"><section class="intro" id="intro"><h1>Boulder <em>atlas.</em></h1><p class="intro-copy">Climb with your hands. From the canyon floor to El Capitan. Choose a boulder and trace its line.</p><div class="launch-actions"><button class="primary" id="camera-start">Climb with webcam <span>↗</span></button><button class="secondary" id="practice-start">Practice with mouse &amp; keys <span>→</span></button></div><p class="privacy-note">Camera tracking runs on your device.</p><div class="front-boulder-section" id="front-boulder-section"><div class="front-boulder-header"><span>CHOOSE A BOULDER</span><span id="intro-cleared-count">0 / ${routes.length} SENT</span></div><div class="front-boulder-grid" id="front-boulder-grid"></div></div></section>
 <section class="wall-wrap"><div class="wall-top"><span id="wall-label">01 / WARMUP BUCKETS</span><span id="wall-top-right">120 HZ PHYSICS · MATCH TOP</span></div><canvas id="wall" aria-label="Physical climbing wall and climber"></canvas><div class="wall-caption" id="wall-caption"><span class="tiny-tag">01 / WARMUP BUCKETS</span><span>B1 · Jugs</span></div><div class="game-overlay hidden" id="game-overlay"></div><div class="wall-legend"><span><i style="background:#2fb370"></i> JUG</span><span><i style="background:#eb9c28"></i> CRIMP</span><span><i style="background:#e55938"></i> PINCH</span><span><i style="background:#f5ede0"></i> TOP (MATCH)</span><span>↥ UNDERCLING</span></div></section>
-<aside class="play-panel hidden" id="play-panel"><div class="eyebrow" id="session-mode">PRACTICE SESSION</div><h2 id="route-name">Warmup Buckets</h2><p class="panel-subtitle" id="route-subtitle"></p><div class="route-progress"><span id="progress-label">Match TOP to send · 0/3 holds</span><span id="clock">00:00</span><div class="progress-track"><i id="progress-fill"></i></div></div><div class="stamina-panel" id="stamina-panel"><div class="stamina-header"><span>STAMINA &amp; PUMP</span><strong id="stamina-state">FRESH · 100%</strong></div><div class="stamina-bar" id="core-stamina-bar"><i class="stamina-fill" id="core-stamina-fill" style="width:100%"></i></div><div class="stamina-limbs"><div class="stamina-limb"><span>L FOREARM <b id="left-pump-pct">100%</b></span><div class="meter"><i id="stamina-left-fill" style="width:100%"></i></div></div><div class="stamina-limb"><span>R FOREARM <b id="right-pump-pct">100%</b></span><div class="meter"><i id="stamina-right-fill" style="width:100%"></i></div></div></div></div><div class="coach-card"><span class="eyebrow">ROUTE BETA</span><p id="hint"></p></div><div class="hand-cards"><button class="hand-card selected" data-hand="left"><span>LEFT HAND <b>L</b></span><strong id="left-grip">${gripNames.jug}</strong><div class="meter"><i id="left-reserve"></i></div><small id="left-contact">Holding</small></button><button class="hand-card" data-hand="right"><span>RIGHT HAND <b>R</b></span><strong id="right-grip">${gripNames.jug}</strong><div class="meter"><i id="right-reserve"></i></div><small id="right-contact">Holding</small></button></div><div class="gesture-bars hidden" id="gesture-bars" aria-label="Live 4-class gesture confidence"><div class="gesture-bar" data-gesture-class="jug"><span class="gesture-bar-head"><b>JUG</b><em id="score-jug">0%</em></span><div class="bar-track"><i id="bar-jug" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="crimp"><span class="gesture-bar-head"><b>CRIMP</b><em id="score-crimp">0%</em></span><div class="bar-track"><i id="bar-crimp" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="pinch"><span class="gesture-bar-head"><b>PINCH</b><em id="score-pinch">0%</em></span><div class="bar-track"><i id="bar-pinch" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="release"><span class="gesture-bar-head"><b>OPEN</b><em id="score-release">0%</em></span><div class="bar-track"><i id="bar-release" style="width:0%"></i></div></div></div><div class="grip-selector" id="grip-selector"><label>GRIP SHAPE <span>1–3</span></label>${(["jug", "crimp", "pinch"] as Grip[]).map((g, i) => `<button data-grip="${g}" class="grip-option ${i === 0 ? "active" : ""}" title="${i + 1}: ${gripNames[g]}"><span class="grip-symbol" aria-hidden="true"></span>${gripNames[g]}</button>`).join("")}</div><button class="release-button" id="release-hand">Release selected hand <span>Q / E</span></button><button class="dual-release-button" id="release-both">Release both hands (Dyno) <span>· V</span></button><div class="camera-preview hidden" id="camera-preview"></div><p class="camera-status" id="camera-status"></p><div class="session-tools"><button id="calibrate-button">Calibrate</button><button id="lab-button">Grip lab ↗</button><button id="settings-button" aria-label="Open settings">⚙</button></div><div class="controls-note" id="controls-note">Drag a wrist to reach. W / Space pulls; S / Shift extends.<br>Q / E releases L / R · V dynos · 1–3 picks grip.</div><div class="panel-bottom"><button class="icon-button" id="prev-route" aria-label="Previous boulder" title="Previous boulder">‹</button><button class="icon-button" id="retry" aria-label="Retry route">↻</button><button class="icon-button" id="pause" aria-label="Pause or resume">Ⅱ</button><button class="secondary compact" id="routes-button">All routes <span>↗</span></button><button class="icon-button" id="next-route" aria-label="Next boulder" title="Next boulder">›</button></div></aside></main>
+<aside class="play-panel hidden" id="play-panel"><div class="eyebrow" id="session-mode">PRACTICE SESSION</div><h2 id="route-name">Warmup Buckets</h2><p class="panel-subtitle" id="route-subtitle"></p><div class="route-progress"><span id="progress-label">Match TOP to send · 0/3 holds</span><span id="clock">00:00</span><div class="progress-track"><i id="progress-fill"></i></div></div><div class="stamina-panel" id="stamina-panel"><div class="stamina-header"><span>STAMINA &amp; PUMP</span><strong id="stamina-state">FRESH · 100%</strong></div><div class="stamina-bar" id="core-stamina-bar"><i class="stamina-fill" id="core-stamina-fill" style="width:100%"></i></div><div class="stamina-limbs"><div class="stamina-limb"><span>L FOREARM <b id="left-pump-pct">100%</b></span><div class="meter"><i id="stamina-left-fill" style="width:100%"></i></div></div><div class="stamina-limb"><span>R FOREARM <b id="right-pump-pct">100%</b></span><div class="meter"><i id="stamina-right-fill" style="width:100%"></i></div></div></div></div><section id="freerider-map" aria-label="Freerider route map" hidden></section><div class="coach-card"><span class="eyebrow">ROUTE BETA</span><p id="hint"></p></div><div class="hand-cards"><button class="hand-card selected" data-hand="left"><span>LEFT HAND <b>L</b></span><strong id="left-grip">${gripNames.jug}</strong><div class="meter"><i id="left-reserve"></i></div><small id="left-contact">Holding</small></button><button class="hand-card" data-hand="right"><span>RIGHT HAND <b>R</b></span><strong id="right-grip">${gripNames.jug}</strong><div class="meter"><i id="right-reserve"></i></div><small id="right-contact">Holding</small></button></div><div class="gesture-bars hidden" id="gesture-bars" aria-label="Live 4-class gesture confidence"><div class="gesture-bar" data-gesture-class="jug"><span class="gesture-bar-head"><b>JUG</b><em id="score-jug">0%</em></span><div class="bar-track"><i id="bar-jug" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="crimp"><span class="gesture-bar-head"><b>CRIMP</b><em id="score-crimp">0%</em></span><div class="bar-track"><i id="bar-crimp" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="pinch"><span class="gesture-bar-head"><b>PINCH</b><em id="score-pinch">0%</em></span><div class="bar-track"><i id="bar-pinch" style="width:0%"></i></div></div><div class="gesture-bar" data-gesture-class="release"><span class="gesture-bar-head"><b>OPEN</b><em id="score-release">0%</em></span><div class="bar-track"><i id="bar-release" style="width:0%"></i></div></div></div><div class="grip-selector" id="grip-selector"><label>GRIP SHAPE <span>1–3</span></label>${(["jug", "crimp", "pinch"] as Grip[]).map((g, i) => `<button data-grip="${g}" class="grip-option ${i === 0 ? "active" : ""}" title="${i + 1}: ${gripNames[g]}"><span class="grip-symbol" aria-hidden="true"></span>${gripNames[g]}</button>`).join("")}</div><button class="release-button" id="release-hand">Release selected hand <span>Q / E</span></button><button class="dual-release-button" id="release-both">Release both hands (Dyno) <span>· V</span></button><div class="camera-preview hidden" id="camera-preview"></div><p class="camera-status" id="camera-status"></p><div class="session-tools"><button id="calibrate-button">Calibrate</button><button id="lab-button">Grip lab ↗</button><button id="settings-button" aria-label="Open settings">⚙</button></div><div class="controls-note" id="controls-note">Drag a wrist to reach. W / Space pulls; S / Shift extends.<br>Q / E releases L / R · V dynos · 1–3 picks grip.</div><div class="panel-bottom"><button class="icon-button" id="prev-route" aria-label="Previous boulder" title="Previous boulder">‹</button><button class="icon-button" id="retry" aria-label="Retry route">↻</button><button class="icon-button" id="pause" aria-label="Pause or resume">Ⅱ</button><button class="secondary compact" id="routes-button">All routes <span>↗</span></button><button class="icon-button" id="next-route" aria-label="Next boulder" title="Next boulder">›</button></div></aside></main>
 <dialog id="modal"><button class="modal-close" id="modal-close" aria-label="Close dialog">×</button><div id="modal-content"></div></dialog>`;
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -297,6 +298,7 @@ function routeSaveSummary(route: Route) {
   }
   return { stdCleared, anyCleared, bestTime };
 }
+const freeriderMap = new FreeriderMap(el("freerider-map"), routes);
 function renderFrontBoulderGrid() {
   const grid = document.getElementById("front-boulder-grid");
   if (!grid) return;
@@ -309,7 +311,9 @@ function renderFrontBoulderGrid() {
       const tagNote = bestTime
         ? `${bestTime.toFixed(1)}s`
         : (r.subtitle.split("·")[1]?.trim() ?? r.difficulty);
-      return `<button type="button" class="boulder-card${active ? " active" : ""}${anyCleared ? " cleared" : ""}" data-intro-route="${i}" aria-current="${active ? "true" : "false"}"><span class="boulder-card-top"><canvas class="card-topo" width="132" height="112" aria-hidden="true"></canvas><span>${String(i + 1).padStart(2, "0")}${anyCleared ? " ✓" : ""}</span><em class="boulder-grade">${r.difficulty}</em></span><strong>${r.name}</strong><small>${holdDotsHtml(r.holds)}<span>${tagNote}</span></small></button>`;
+      const chapter = r.sector === "freerider" && routes[i-1]?.sector !== r.sector
+        ? '<div class="fr-chapter"><span>Yosemite · El Capitan</span><strong>Freerider</strong><small>Five sections from <em>Free Solo</em></small></div>' : "";
+      return `${chapter}<button type="button" class="boulder-card${active ? " active" : ""}${anyCleared ? " cleared" : ""}" data-intro-route="${i}" aria-current="${active ? "true" : "false"}"><span class="boulder-card-top"><canvas class="card-topo" width="132" height="112" aria-hidden="true"></canvas><span>${String(i + 1).padStart(2, "0")}${anyCleared ? " ✓" : ""}</span><em class="boulder-grade">${r.difficulty}</em></span><strong>${r.name}</strong><small>${holdDotsHtml(r.holds)}<span>${tagNote}</span></small></button>`;
     })
     .join("");
   text("intro-cleared-count", `${clearedTotal} / ${routes.length} SENT`);
@@ -334,12 +338,12 @@ renderFrontBoulderGrid();
 function updateIntroCaption(routeIdx: number) {
   const r = routes[routeIdx];
   el("wall-caption").innerHTML =
-    `<span class="tiny-tag">${r.subtitle}</span><strong>${r.name}</strong>`;
+    `<span class="tiny-tag">${r.subtitle}</span><strong>${r.name}</strong>${wallNote(r) ? `<small class="fr-history">${wallNote(r)}</small>` : ""}`;
   el("wall-caption").classList.toggle("hidden", mode !== "intro");
   if (mode === "intro") {
     el("wall-label").textContent =
       sectors[r.sector ?? "canyon"].name;
-    el("wall-top-right").textContent = `Boulder ${String(routeIdx + 1).padStart(2, "0")} / 12`;
+    el("wall-top-right").textContent = `Boulder ${String(routeIdx + 1).padStart(2, "0")} / ${routes.length}`;
   }
 }
 function setIntroStaticPose(routeIdx: number) {
@@ -467,6 +471,7 @@ function loadRoute(i: number) {
   hud();
 }
 function updateLabels() {
+  freeriderMap.select(sim.route);
   el("route-name").textContent = sim.route.name;
   el("route-subtitle").textContent = sim.route.subtitle;
   el("hint").textContent = sim.route.hint;
@@ -1435,7 +1440,9 @@ function routeMenu() {
           anyInfo = routeSaveSummary(r),
           clearedHere = stdCleared || astCleared || anyInfo.anyCleared,
           bestTime = save.best[stdKey] ?? save.best[astKey] ?? anyInfo.bestTime;
-        return `<button class="route-card" data-route="${i}"><span>${String(i + 1).padStart(2, "0")} <em class="boulder-grade">${r.difficulty}</em> <i>${clearedHere ? "✓" : i === index ? "●" : "↗"}</i></span><strong>${r.name}</strong><small>${holdDotsHtml(r.holds)} <span>${r.subtitle.split("·")[1]?.trim() ?? r.difficulty}${!stdCleared && astCleared ? " · assisted" : ""}${bestTime ? " · " + bestTime.toFixed(1) + "s" : ""}</span></small></button>`;
+        const chapter = r.sector === "freerider" && routes[i-1]?.sector !== r.sector
+          ? '<div class="fr-chapter"><span>Yosemite · El Capitan</span><strong>Freerider</strong></div>' : "";
+        return `${chapter}<button class="route-card" data-route="${i}"><span>${String(i + 1).padStart(2, "0")} <em class="boulder-grade">${r.difficulty}</em> <i>${clearedHere ? "✓" : i === index ? "●" : "↗"}</i></span><strong>${r.name}</strong><small>${holdDotsHtml(r.holds)} <span>${r.subtitle.split("·")[1]?.trim() ?? r.difficulty}${!stdCleared && astCleared ? " · assisted" : ""}${bestTime ? " · " + bestTime.toFixed(1) + "s" : ""}</span></small></button>`;
       })
       .join("")}</div>`,
   );
@@ -2070,10 +2077,10 @@ function overlay() {
       persist();
       renderFrontBoulderGrid();
     }
-    out.innerHTML = `<div class="overlay-card"><span class="eyebrow">${isReview ? "BETA REVIEW" : sim.state === "finished" ? `${sim.route.difficulty} · PROBLEM SENT!` : "OFF THE WALL"}</span><h2>${sim.state === "finished" ? "Top matched." : "Back on the mat."}</h2><p>${sim.state === "finished" ? `${sim.catchCount} catches · ${sim.time.toFixed(1)} seconds${sim.longestFlight >= 0.08 ? ` · ${sim.longestFlight.toFixed(2)}s flight` : ""}${sim.apexCatchCount ? ` · ${sim.apexCatchCount} apex` : ""}` : sim.lastCause || "Shake out your hands, read the holds, and commit to the pull."}${isReview ? " · Review does not change your progress." : ""}</p><button class="primary" id="result-main">${isReview ? "Back to your climb" : sim.state === "finished" && index < 11 ? "Next boulder →" : "Try again ↻"}</button><div class="result-links"><button id="review">Review attempt</button>${lastCheckpoint && !isReview ? '<button id="checkpoint">Practice last catch</button>' : ""}<button id="save-replay">Save replay</button></div></div>`;
+    out.innerHTML = `<div class="overlay-card"><span class="eyebrow">${isReview ? "BETA REVIEW" : sim.state === "finished" ? `${sim.route.difficulty} · PROBLEM SENT!` : "OFF THE WALL"}</span><h2>${sim.state === "finished" ? "Top matched." : "Back on the mat."}</h2><p>${sim.state === "finished" ? `${sim.catchCount} catches · ${sim.time.toFixed(1)} seconds${sim.longestFlight >= 0.08 ? ` · ${sim.longestFlight.toFixed(2)}s flight` : ""}${sim.apexCatchCount ? ` · ${sim.apexCatchCount} apex` : ""}` : sim.lastCause || "Shake out your hands, read the holds, and commit to the pull."}${isReview ? " · Review does not change your progress." : ""}</p><button class="primary" id="result-main">${isReview ? "Back to your climb" : sim.state === "finished" && index < routes.length - 1 ? "Next boulder →" : "Try again ↻"}</button><div class="result-links"><button id="review">Review attempt</button>${lastCheckpoint && !isReview ? '<button id="checkpoint">Practice last catch</button>' : ""}<button id="save-replay">Save replay</button></div></div>`;
     el("result-main").onclick = () =>
       retryRoute(
-        !isReview && sim.state === "finished" ? Math.min(index + 1, 11) : index,
+        !isReview && sim.state === "finished" && index < routes.length - 1 ? index + 1 : index,
       );
     el("review").onclick = startReview;
     el("save-replay").onclick = () => download(sim.replay());
@@ -2084,7 +2091,7 @@ function overlay() {
     el("start-camera-settings").onclick = settings;
     renderCameraStart(performance.now());
   } else {
-    out.innerHTML = `<div class="overlay-card small"><span class="eyebrow">${sim.state === "ready" ? "FIND YOUR START" : "TAKE YOUR TIME"}</span><h2>${sim.state === "ready" ? "Ready when you are." : "A moment to reset."}</h2><p>${sim.pauseReason || (mode === "camera" ? "Match the start grips. Keep both hands visible, then begin." : "Drag a wrist to reach. Hold Space to pull upward. Your first hold is marked 1.")}</p><button class="primary" id="resume">${sim.state === "ready" ? "Begin climb" : "Resume climb"} <span>→</span></button></div>`;
+    out.innerHTML = `<div class="overlay-card small"><span class="eyebrow">${sim.state === "ready" ? "FIND YOUR START" : "TAKE YOUR TIME"}</span><h2>${sim.state === "ready" ? "Ready when you are." : "A moment to reset."}</h2><p>${sim.pauseReason || (mode === "camera" ? "Match the start grips. Keep both hands visible, then begin." : "Drag a wrist to reach. Hold Space to pull upward. Reach for the hold marked NEXT.")}</p><button class="primary" id="resume">${sim.state === "ready" ? "Begin climb" : "Resume climb"} <span>→</span></button></div>`;
     el("resume").onclick = togglePause;
   }
 }
@@ -2170,6 +2177,7 @@ function hud() {
   const done = sim.route.holds.filter(
     (h) => h.checkpoint && sim.visited.has(h.id),
   ).length;
+  freeriderMap.progress(sim.state === "finished" ? 1 : done / (total + 1));
   el("progress-label").textContent =
     `${sim.objectiveCue || "Match TOP to send"} · ${done}/${total} holds${sim.landedRouteDyno ? " · DYNO ✓" : ""}`;
   el("progress-fill").style.width =

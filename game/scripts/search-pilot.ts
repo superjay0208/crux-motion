@@ -10,7 +10,7 @@ for (const y of process.argv.includes("--anchors")
     for (const settle of [0, 20, 90]) options.push({ y, offset, settle });
 for (const i of process.argv[2]
   ? process.argv[2].split(",").map(Number)
-  : Array.from({ length: 12 }, (_, i) => i)) {
+  : Array.from({ length: routes.length }, (_, i) => i)) {
   let best = 0,
     bestResult = null;
   let finished = false;

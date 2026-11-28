@@ -4,6 +4,7 @@ import type { V } from "../core/math";
 export const sectors = {
   canyon: { name: "Ember Canyon", art: new URL("./canyon.webp", import.meta.url).href },
   grotto: { name: "Tide Grotto", art: new URL("./grotto.webp", import.meta.url).href },
+  freerider: { name: "El Capitan · Freerider", art: new URL("./freerider.webp", import.meta.url).href },
   alpine: { name: "High Divide", art: new URL("./alpine.webp", import.meta.url).href },
 } as const;
 

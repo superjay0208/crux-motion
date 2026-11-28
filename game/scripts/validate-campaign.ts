@@ -15,6 +15,9 @@ const motorConfigs: PilotOptions[] = [
   {},                           // 10 Ricochet
   {},                           // 11 Vice Grip
   {},                           // 12 The King Line
+  { y: 0.32, offset: 0.5, settle: 0 }, // Freeblast return traverse
+  { y: 0.26, offset: 1, settle: 0 },   // Hollow Flake downclimb
+  { y: 0.26, offset: 0, settle: 30 },  // Monster Offwidth sidepulls
 ];
 const anchorConfigs: PilotOptions[] = [
   {},                           // 1 Warmup Buckets
@@ -38,7 +41,8 @@ for (const controller of ["motors", "anchors"] as const) {
   );
   const results = [];
   for (let i = 0; i < routes.length; i++) {
-    const s = pilot(i, configs[i]);
+    const config = configs[i] ?? { controller };
+    const s = pilot(i, config);
     if (s.state !== "finished")
       throw new Error(
         `Route ${i + 1} pilot ${s.state}: ${JSON.stringify(s.summary())}`,
@@ -79,7 +83,7 @@ for (const controller of ["motors", "anchors"] as const) {
       undercling: s.undercling,
       remainingReserve: s.reserve,
       overallReserve: s.energy,
-      config: configs[i],
+      config,
       controller,
     };
     results.push(result);

@@ -29,6 +29,16 @@ const WRIST_TAPE: Record<Hand, string> = {
   right: "#f2a93b",
 };
 
+// Small foreground features sit in the same world plane as the holds. Each
+// cut is traced in metres so the crack stays registered as the camera follows.
+const graniteCuts: Record<string, Path2D> = Object.fromEntries(Object.entries({
+  "motion-13": "M -.65 1.24 l .45 .09 .39 .11 -.31 -.05 Z M -.10 1.73 l .37 .09 .24 .01 -.30 -.05 Z M -.51 1.89 l .24 .09 .18 .01 -.27 -.05 Z",
+  "motion-14": "M -.64 .88 l .12 .59 .17 .18 .25 .05 .38 -.23 -.55 .12 -.14 -.18 Z",
+  "motion-15": "M -.04 .73 L -.12 1.15 -.18 1.43 -.12 1.64 -.19 1.92 -.09 2.18 -.14 2.44 -.03 2.91 .10 3.19 .01 2.78 .10 2.45 .22 2.19 .13 1.96 .20 1.68 .09 1.43 .07 1.14 Z",
+  "motion-16": "M -.53 1.70 l .18 .10 .18 .01 -.17 -.04 Z M .43 1.31 l -.07 .35 -.09 .12 .04 -.22 Z M -.31 2.01 l .24 .10 .18 -.02 -.24 -.02 Z",
+  "motion-17": "M -.46 .70 L -.31 1.38 -.12 1.66 -.25 1.92 -.05 2.16 .25 2.19 .45 2.26 .14 2.16 -.10 2.12 -.31 1.94 -.19 1.64 -.37 1.38 Z",
+}).map(([id, d]) => [id, new Path2D(d)]));
+
 type ImpactKind = "launch" | "dyno" | "apex" | "finish";
 
 /** World-space architectural plywood wall volumes (triangles around an apex). */
@@ -284,6 +294,18 @@ export class Renderer {
       this.drawWallArchitecture();
       ctx.fillStyle = this.spotGradient!;
       ctx.fillRect(-8, -8, this.w + 16, this.h + 16);
+    }
+    const cut = graniteCuts[s.route.id];
+    if (cut) {
+      ctx.save();
+      ctx.translate(this.origin.x, this.origin.y);
+      ctx.scale(this.scale, -this.scale);
+      ctx.fillStyle = "rgba(24,36,49,.40)";
+      ctx.strokeStyle = "rgba(226,204,159,.32)";
+      ctx.lineWidth = 1 / this.scale;
+      ctx.fill(cut);
+      ctx.stroke(cut);
+      ctx.restore();
     }
     drawTopo(ctx, s.route, p => this.toScreen(p), "rock");
 
