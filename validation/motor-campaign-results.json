@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T09:28:24.902Z",
+  "generatedAt": "2026-11-28T09:50:54.911Z",
   "kind": "synthetic semantic controls through real physics; not real-camera validation",
   "results": [
     {
@@ -404,6 +404,30 @@
       "overallReserve": 0.8762539880099199,
       "config": {
         "controller": "motors"
+      },
+      "controller": "motors"
+    },
+    {
+      "route": "motion-18",
+      "name": "The Undertow",
+      "pass": true,
+      "freshReplay": true,
+      "ticks": 617,
+      "seconds": 5.141666666666712,
+      "catches": 7,
+      "crossed": true,
+      "flew": false,
+      "landedRouteDyno": false,
+      "longestFlight": 0,
+      "undercling": false,
+      "remainingReserve": {
+        "left": 0.9434666068170207,
+        "right": 0.9487256646949723
+      },
+      "overallReserve": 0.9038666273673164,
+      "config": {
+        "controller": "motors",
+        "skipDyno": true
       },
       "controller": "motors"
     }

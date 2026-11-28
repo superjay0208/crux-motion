@@ -2508,3 +2508,34 @@ dialog :is(.setting-row button,select,.topo-card,.secondary,.route-card) {
   content: ""; display: block; height: 3px; margin: 6px auto 0;
   background: linear-gradient(to right, #526c4b var(--retry-progress, 0%), #cdbf9f 0);
 }
+
+.experience-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.experience-links a { color: #374a3f; border: 1px solid #ada28a; padding: 5px 9px; display: grid; text-decoration: none; }
+.experience-links a:hover { background: #f8ecd2; }
+.experience-links span { font-size: 10px; }
+.attempt-print canvas { width: 100%; height: auto; display: block; border: 1px solid #b7a386; }
+.attempt-print #full-ricochet { margin-top: 8px; }
+
+.undertow-print { margin: 10px 0; }
+.undertow-print figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-top: 5px; font-size: 11px; color: #45493e; }
+.undertow-print figcaption span:first-child { color: #345b52; }
+.undertow-print figcaption span:nth-child(2) { color: #8f4027; }
+
+#freerider-map[data-hollow-complete="true"] .fr-line[data-section="motion-14"] {
+  stroke: #3e725d; stroke-width: 3;
+}
+.outing-ledge.game-overlay { overflow: hidden; backdrop-filter: none; background: #263744; }
+.ledge-panorama {
+  position: absolute; inset: 0;
+  background: linear-gradient(5deg,#18292fc9,transparent 73%), url("./render/freerider.webp") 35% center / cover;
+  animation: ledge-pullback 1.6s ease-out both;
+}
+@keyframes ledge-pullback { from { transform: scale(1.35); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ledge-panorama { animation: none; } }
+.game-overlay.outing-ledge .ledge-card {
+  position: relative; align-self: end; justify-self: start; margin: min(5%, 24px);
+  max-width: min(430px, 90%); text-align: left;
+}
+.ledge-card .primary, .ledge-card .secondary { display: inline-flex; margin: 4px 5px 0 0; }
+
+.ledge-panorama.still { animation: none; }

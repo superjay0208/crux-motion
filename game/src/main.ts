@@ -2,7 +2,7 @@ import "./style.css";
 import { Simulation } from "./core/Simulation";
 import { AnchorRig } from "./core/AnchorRig";
 import { validateReplay } from "./core/replay";
-import { routes, gripNames, gripCues, holdAction } from "./core/levels";
+import { routes, ricochetRehearsal, gripNames, gripCues, holdAction } from "./core/levels";
 import {
   hands,
   initialInputs,
@@ -16,6 +16,7 @@ import {
 import { v, sub, dist, clamp, add } from "./core/math";
 import { Renderer } from "./render/Renderer";
 import { paintRouteCard, sectors } from "./render/Topo";
+import { printDyno, dynoFeedback, printClimbedLines, recordLine, type LineBook } from "./render/AttemptPrint";
 import { FreeriderMap, wallNote } from "./render/FreeriderMap";
 import { AudioFeedback } from "./render/Audio";
 import { Camera, orientationFeatures, returnGuide } from "./tracking/Camera";
@@ -83,7 +84,18 @@ function parseRouteParam(raw: string | null): number | null {
   return null;
 }
 const initialUrlParams = new URLSearchParams(location.search);
-const deepLinkRoute = parseRouteParam(initialUrlParams.get("route"));
+const ricochetIndex = routes.findIndex(route => route.id === "motion-10");
+const hollowIndex = routes.findIndex(route => route.id === "motion-14");
+const monsterIndex = hollowIndex + 1;
+const requestedExperience = initialUrlParams.get("experience");
+let experience = requestedExperience === "rehearsal" || requestedExperience === "freerider" ? requestedExperience : "";
+let resumeLedge = experience === "freerider" && initialUrlParams.get("from") === "ledge";
+let onLedge = false;
+let ledgeRested = false;
+let drillRested = false;
+let lastDrillTrackingGap = -Infinity;
+const deepLinkRoute = experience === "rehearsal" ? ricochetIndex
+  : experience === "freerider" ? hollowIndex : parseRouteParam(initialUrlParams.get("route"));
 const deepLinkMode = initialUrlParams.get("mode")?.trim().toLowerCase() ?? "";
 const introDemoCache = new Map<string, Replay>();
 let introReplay: Replay | null = null,
@@ -153,12 +165,14 @@ let checkpointPractice = false;
 const startGate = new HandsFreeGate();
 const recoveryGate = new RecoveryGate();
 const retryGate = new RecoveryGate(1400);
+const ledgeGate = new RecoveryGate(900);
 const inputProtection = new InputProtection();
 const calibrationGate = new HandsFreeGate(3000, 300);
 let calibrationCaptureStart: number | null = null;
 let lastCalibrationSequence = -1;
 let calibrationCounts = { left: 0, right: 0 };
 function cancelHandsFree() {
+  ledgeGate.cancel();
   retryGate.cancel();
   startGate.cancel();
   recoveryGate.cancel();
@@ -227,6 +241,10 @@ type Save = {
   assisted?: boolean;
   practiceAnchors?: boolean;
   dynoSlowMo?: boolean;
+  rehearsalCatches?: Record<string, number>;
+  undertowLines?: Record<string, LineBook>;
+  freeriderLedge?: boolean;
+  freeriderOutingSent?: boolean;
 };
 let save: Save = {
   version: 1,
@@ -325,6 +343,9 @@ function renderFrontBoulderGrid() {
     btn.onclick = (event) => {
       const picked = Number(btn.dataset.introRoute);
       if (!Number.isFinite(picked) || picked < 0 || picked >= routes.length) return;
+      experience = "";
+      resumeLedge = false;
+      restoreIntroHeading();
       index = picked;
       renderFrontBoulderGrid();
       grid.querySelector<HTMLElement>(`[data-intro-route="${picked}"]`)?.focus({ preventScroll: true });
@@ -337,6 +358,33 @@ function renderFrontBoulderGrid() {
   });
 }
 renderFrontBoulderGrid();
+const experienceLinks = document.createElement("nav");
+experienceLinks.className = "experience-links";
+experienceLinks.setAttribute("aria-label", "Featured climbs");
+function renderExperienceLinks() {
+  experienceLinks.innerHTML = '<a href="?experience=rehearsal"><b>Ricochet rehearsal</b><span>Practice one side dyno ↗</span></a>' +
+    '<a href="?route=motion-18"><b>The Undertow</b><span>Two lines through a sea cave ↗</span></a>' +
+    '<a href="?experience=freerider"><b>Freerider outing</b><span>' +
+    (save.freeriderOutingSent ? "Outing sent ✓" : "Hollow Flake to Monster Offwidth ↗") + '</span></a>' +
+    (save.freeriderLedge ? '<a href="?experience=freerider&amp;from=ledge"><b>Resume at the ledge</b><span>Freerider outing ↗</span></a>' : "");
+}
+renderExperienceLinks();
+document.querySelector(".privacy-note")!.after(experienceLinks);
+if (experience === "rehearsal") {
+  document.querySelector(".intro h1")!.textContent = "Ricochet rehearsal";
+  textIntro("Start at the launch jug. Swing right, open both hands, and catch.");
+}
+if (experience === "freerider") {
+  document.querySelector(".intro h1")!.textContent = "Freerider outing";
+  textIntro("Descend to Hollow Flake, rest at the ledge, then climb the Monster Offwidth.");
+}
+function restoreIntroHeading() {
+  document.querySelector(".intro h1")!.innerHTML = "Boulder <em>atlas.</em>";
+  textIntro("Climb with your hands. From the canyon floor to El Capitan. Choose a boulder and trace its line.");
+}
+function textIntro(copy: string) {
+  document.querySelector(".intro-copy")!.textContent = copy;
+}
 function updateIntroCaption(routeIdx: number) {
   const r = routes[routeIdx];
   el("wall-caption").innerHTML =
@@ -353,7 +401,7 @@ function setIntroStaticPose(routeIdx: number) {
   introReplayCursor = 0;
   introHoldElapsed = 0;
   introLoading = false;
-  sim = new Simulation(routes[routeIdx]);
+  sim = new Simulation(experience === "rehearsal" ? ricochetRehearsal : routes[routeIdx]);
   sim.fatigue = false;
   sim.start();
   lastSeen = 0;
@@ -368,7 +416,7 @@ function setIntroStaticPose(routeIdx: number) {
 async function playIntroRouteByIndex(routeIdx: number, gen: number) {
   const routeId = routes[routeIdx]?.id;
   if (!routeId || mode !== "intro") return;
-  if (save.reduced) {
+  if (save.reduced || experience === "rehearsal") {
     setIntroStaticPose(routeIdx);
     return;
   }
@@ -435,8 +483,14 @@ function enter(next: "camera" | "practice") {
       : "Drag wrist to reach. W / Space pulls; S / Shift extends; A / D swings. V dynos (both); G catches; Q / E release L / R; 1–3 grips; O turns palm.";
   audio.unlock();
   loadRoute(index);
+  if (resumeLedge && experience === "freerider" && save.freeriderLedge) arriveAtLedge();
+  resumeLedge = false;
 }
 function loadRoute(i: number) {
+  leaveLedge();
+  drillRested = false;
+  lastDrillTrackingGap = -Infinity;
+  if (experience === "freerider" && i !== hollowIndex && i !== monsterIndex) experience = "";
   cancelHandsFree();
   camera.clearCenter();
   index = i;
@@ -445,7 +499,9 @@ function loadRoute(i: number) {
     mode === "camera"
       ? !camera.calibration.armMode || camera.calibration.armMode === "anchors"
       : mode === "practice" && !!save.practiceAnchors;
-  sim = new Simulation(routes[i], mode, useAnchors ? "anchors" : "motors");
+  if (i !== ricochetIndex && experience === "rehearsal") experience = "";
+  const route = experience === "rehearsal" ? ricochetRehearsal : routes[i];
+  sim = new Simulation(route, mode, useAnchors || route.rehearsal ? "anchors" : "motors");
   camera.calibration.assistedGrips = !!save.assisted;
   if (mode === "camera" || mode === "practice") {
     sim.assisted = !!save.assisted;
@@ -474,6 +530,12 @@ function loadRoute(i: number) {
 }
 function updateLabels() {
   freeriderMap.select(sim.route);
+  updateOutingMap();
+  const drillButton = document.getElementById("rehearse-dyno");
+  if (drillButton) {
+    drillButton.hidden = index !== ricochetIndex || isReview;
+    drillButton.textContent = experience === "rehearsal" ? "Full Ricochet" : "Rehearse dyno";
+  }
   el("route-name").textContent = sim.route.name;
   el("route-subtitle").textContent = sim.route.subtitle;
   el("hint").textContent = sim.route.hint;
@@ -514,8 +576,9 @@ async function useCamera() {
   try {
     await camera.start(camera.provider);
     sim.pause(
-      "Camera ready. Reach scales to your body automatically. Click Begin climb, then put the mouse down.",
+      "Camera ready. Reach scales to your body automatically.",
     );
+    if (onLedge) audio.playLedgeWind();
     lastState = "";
   } catch {
     showModal(
@@ -543,7 +606,10 @@ camera.onLost = () => {
 };
 camera.onInput = (input) => {
   if (review) return;
-  const protectedInput = inputProtection.accept(input, performance.now());
+  const now = performance.now();
+  if (sim.route.rehearsal && sim.state === "playing" && hands.some(side => !input[side].quality))
+    lastDrillTrackingGap = now;
+  const protectedInput = inputProtection.accept(input, now);
   inputs = protectedInput.input;
   const activeDyno =
     sim.dynoCharge > 0.28 || sim.dynoReady || sim.flight > 0;
@@ -930,17 +996,32 @@ function updateCalibration(now: number) {
 }
 el("calibrate-button").onclick = calibrate;
 el("prev-route").onclick = () => {
+  experience = "";
   loadRoute((index - 1 + routes.length) % routes.length);
 };
 el("next-route").onclick = () => {
+  if (onLedge) {
+    continueOuting();
+    return;
+  }
+  experience = "";
   loadRoute((index + 1) % routes.length);
 };
 el("retry").onclick = () => {
   retryRoute(index);
 };
 function retryRoute(i: number) {
+  const repeatDrill = sim.route.rehearsal && (sim.state === "fallen" || sim.state === "finished");
   loadRoute(i);
-  if (mode === "camera") armCameraStart();
+  if (mode === "camera") {
+    if (repeatDrill && sim.rig instanceof AnchorRig) {
+      sim.start();
+      recoverCamera("Return to LAUNCH");
+    } else armCameraStart();
+  } else if (repeatDrill) {
+    sim.start();
+    overlay();
+  }
 }
 function armCameraStart() {
   if (sim.state !== "ready" && sim.state !== "paused") return;
@@ -960,6 +1041,8 @@ function armCameraStart() {
 }
 function recoverCamera(reason: string) {
   if (mode !== "camera" || isReview) return;
+  if (sim.route.rehearsal && reason !== "Recenter hands")
+    lastDrillTrackingGap = performance.now();
   sim.pause(reason);
   if (sim.state !== "paused") return;
   if (!(sim.rig instanceof AnchorRig)) {
@@ -981,6 +1064,7 @@ function recenterClimb() {
   if (sim.state === "ready") armCameraStart();
 }
 function togglePause() {
+  if (onLedge) return;
   if (sim.state === "playing") {
     cancelHandsFree();
     sim.pause();
@@ -1133,9 +1217,16 @@ function renderCameraStart(now: number) {
   el("start-camera-settings").classList.toggle("hidden", camera.ready);
 }
 function canGestureRetry() {
-  return mode === "camera" && sim.state === "fallen" && camera.ready &&
+  return mode === "camera" && camera.ready &&
+    (sim.state === "fallen" || (sim.route.rehearsal && sim.state === "finished")) &&
     !isReview && !lab && !testRecorder.active && !document.hidden &&
     document.hasFocus() && !el<HTMLDialogElement>("modal").open;
+}
+function freshJugPair(now: number) {
+  const observed = camera.observation;
+  return !!observed && now - observed.t <= camera.maxFrameAgeMs &&
+    hands.every(side => camera.currentInput?.[side].quality && camera.resetSafe[side] &&
+      camera.grips[side] === "jug" && camera.recognition[side].candidate === "jug");
 }
 function updateGestureRetry(now: number) {
   const prompt = document.getElementById("retry-gesture");
@@ -1146,12 +1237,12 @@ function updateGestureRetry(now: number) {
     retryGate.cancel();
     return;
   }
+  if (sim.route.rehearsal && sim.state === "finished" && !drillRested) {
+    drillRested = handsAreDownOrOpen(now);
+    if (!drillRested) return;
+  }
   if (!retryGate.active) retryGate.arm("Retry");
-  const observed = camera.observation;
-  const ready = !!observed && now - observed.t <= camera.maxFrameAgeMs &&
-    hands.every(side => camera.currentInput?.[side].quality && camera.resetSafe[side] &&
-      camera.grips[side] === "jug" && camera.recognition[side].candidate === "jug");
-  if (retryGate.update(now, observed?.sequence ?? -1, ready)) {
+  if (retryGate.update(now, camera.observation?.sequence ?? -1, freshJugPair(now))) {
     retryRoute(index);
     return;
   }
@@ -1159,7 +1250,7 @@ function updateGestureRetry(now: number) {
 }
 function updateCameraStart(now: number) {
   if (
-    mode !== "camera" ||
+    onLedge || mode !== "camera" ||
     isReview ||
     el<HTMLDialogElement>("modal").open ||
     (sim.state !== "ready" && sim.state !== "paused")
@@ -1446,12 +1537,16 @@ document.querySelector(".wordmark")!.addEventListener("click", (e) => {
   if (testRecorder.active) void testRecorder.stop("Returned home");
   camera.stop();
   closeModal();
+  leaveLedge();
   mode = "intro";
   document.body.classList.remove("playing", "camera-play");
   el("intro").classList.remove("hidden");
   el("play-panel").classList.add("hidden");
   el("game-overlay").classList.add("hidden");
+  experience = "";
   index = deepLinkRoute ?? 0;
+  restoreIntroHeading();
+  renderExperienceLinks();
   renderFrontBoulderGrid();
   setIntroStaticPose(index);
   if (!save.reduced) void previewIntroRoute(index);
@@ -1476,12 +1571,22 @@ function routeMenu() {
   document.querySelectorAll<HTMLButtonElement>("[data-route]").forEach(
     (b) =>
       (b.onclick = () => {
+        experience = "";
         loadRoute(Number(b.dataset.route));
         closeModal();
       }),
   );
 }
 el("routes-button").onclick = routeMenu;
+const drillButton = document.createElement("button");
+drillButton.type = "button";
+drillButton.id = "rehearse-dyno";
+drillButton.hidden = true;
+drillButton.onclick = () => {
+  experience = experience === "rehearsal" ? "" : "rehearsal";
+  retryRoute(ricochetIndex);
+};
+document.querySelector(".session-tools")!.append(drillButton);
 const betaButton = document.createElement("button");
 const orientationButton = document.createElement("button");
 orientationButton.id = "orientation";
@@ -1499,6 +1604,7 @@ betaButton.textContent = "Watch beta";
 betaButton.id = "watch-beta";
 document.querySelector(".session-tools")!.prepend(betaButton);
 betaButton.onclick = async () => {
+  if (onLedge || sim.route.rehearsal) return;
   cancelHandsFree();
   sim.pause();
   try {
@@ -1641,6 +1747,7 @@ function settings() {
   el("sound-toggle").onclick = () => {
     save.muted = !save.muted;
     audio.muted = save.muted;
+    if (audio.muted) audio.stopLedgeWind();
     persist();
     el("sound-toggle").textContent = save.muted ? "Off" : "On";
     audio.unlock();
@@ -2084,8 +2191,145 @@ function checkpoint() {
   audio.reset();
   lastState = "";
 }
+let scoredDrill: Simulation | undefined;
+function rehearsalResult(out: HTMLElement) {
+  const caught = sim.state === "finished";
+  const key = mode + (sim.assisted ? ":assisted" : "");
+  save.rehearsalCatches ??= {};
+  if (caught && scoredDrill !== sim) {
+    scoredDrill = sim;
+    save.rehearsalCatches[key] = (save.rehearsalCatches[key] ?? 0) + 1;
+    persist();
+  }
+  out.innerHTML = '<div class="overlay-card attempt-print"><span class="eyebrow">RICOCHET REHEARSAL</span>' +
+    (caught ? '<h2>Transfer caught.</h2>' : '<h2>Read your flight.</h2>') +
+    '<canvas id="dyno-print" width="480" height="192" aria-label="Actual flight path relative to the launch and landing holds"></canvas>' +
+    '<p id="dyno-feedback"></p><button class="primary" id="result-main">Back to LAUNCH</button>' +
+    '<p id="retry-gesture" hidden>Rest your arms. Show two Jug fists near your chest to go again.</p>' +
+    '<button class="secondary" id="full-ricochet">Climb the full Ricochet</button></div>';
+  text("dyno-feedback", dynoFeedback(sim));
+  if (caught) text("dyno-feedback", dynoFeedback(sim) + " · " + save.rehearsalCatches[key] + " rehearsed catches");
+  printDyno(el<HTMLCanvasElement>("dyno-print"), sim);
+  el("result-main").onclick = () => retryRoute(index);
+  el("full-ricochet").onclick = () => {
+    experience = "";
+    retryRoute(ricochetIndex);
+  };
+}
+function undertowResult(out: HTMLElement) {
+  const key = mode + (sim.assisted ? ":assisted" : "");
+  const books = save.undertowLines ??= {};
+  const book = books[key] ??= {};
+  const latest = recordLine(sim);
+  if (latest.shortcut) book.dyno = latest;
+  else book.jug = latest;
+  persist();
+  const print = document.createElement("figure");
+  print.className = "undertow-print";
+  const canvas = document.createElement("canvas");
+  canvas.id = "undertow-print";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Topo of your actual transfers on The Undertow");
+  canvas.width = 480;
+  canvas.height = 234;
+  const caption = document.createElement("figcaption");
+  const saving = book.jug && book.dyno ? book.jug.holds.length - book.dyno.holds.length : 0;
+  if (book.jug && book.dyno) {
+    caption.innerHTML = '<span>Juniper · ' + book.jug.holds.length + ' jug-line moves</span>' +
+      '<span>Ochre · ' + book.dyno.holds.length + ' dyno-line moves</span>';
+    if (saving > 0) caption.append(" · " + saving + " saved");
+  } else {
+    caption.textContent = latest.holds.length + " moves · " +
+      (latest.shortcut ? "Dyno line inked" : "Jug line inked");
+  }
+  print.append(canvas, caption);
+  out.querySelector(".overlay-card")!.classList.add("attempt-print");
+  el("result-main").before(print);
+  const again = el("result-main");
+  again.textContent = book.jug && book.dyno ? "Climb it again" : "Try the other line";
+  again.onclick = () => retryRoute(index);
+  printClimbedLines(canvas, sim, book);
+}
+function updateOutingMap() {
+  el("freerider-map").dataset.hollowComplete = String(onLedge || (experience === "freerider" && index === monsterIndex));
+}
+function leaveLedge() {
+  if (!onLedge) return;
+  onLedge = false;
+  ledgeRested = false;
+  audio.stopLedgeWind();
+  el("game-overlay").classList.remove("outing-ledge");
+}
+function arriveAtLedge() {
+  if (!onLedge) {
+    onLedge = true;
+    ledgeRested = false;
+    cancelHandsFree();
+    audio.playLedgeWind();
+  }
+  updateOutingMap();
+  freeriderMap.progress(1);
+  overlay();
+}
+function continueOuting() {
+  retryRoute(monsterIndex);
+}
+function ledgeOverlay(out: HTMLElement) {
+  out.classList.remove("hidden");
+  out.classList.add("outing-ledge");
+  betaButton.hidden = true;
+  out.innerHTML = '<div class="ledge-panorama' + (save.reduced ? ' still' : '') + '" aria-hidden="true"></div>' +
+    '<div class="overlay-card ledge-card"><span class="eyebrow">FREERIDER · EL CAPITAN</span>' +
+    '<h2>Above Hollow Flake.</h2><p>The traverse is behind you. The Monster Offwidth opens above the ledge.</p>' +
+    '<p id="ledge-cue">Rest your arms as long as you like.</p>' +
+    '<button class="primary" id="ledge-continue">Climb the Monster →</button>' +
+    '<button class="secondary" id="ledge-bookmark">Bookmark this ledge &amp; leave</button></div>';
+  el("ledge-continue").onclick = continueOuting;
+  el("ledge-bookmark").onclick = () => {
+    save.freeriderLedge = true;
+    persist();
+    document.querySelector<HTMLAnchorElement>(".wordmark")!.click();
+  };
+}
+function handsAreDownOrOpen(now: number) {
+  const observed = camera.observation;
+  if (!observed || now - observed.t > camera.maxFrameAgeMs) return false;
+  return hands.every(side => camera.grips[side] === "release") ||
+    [[11, 15], [12, 16]].every(([s, w]) => {
+      const shoulder = observed.pose[s], wrist = observed.pose[w];
+      return !!shoulder && !!wrist && (wrist.visibility ?? 1) > 0.5 && wrist.y > shoulder.y + 0.03;
+    });
+}
+function updateLedge(now: number) {
+  if (mode !== "camera" || !camera.ready || document.hidden || !document.hasFocus() ||
+      el<HTMLDialogElement>("modal").open) return;
+  const observed = camera.observation;
+  if (!observed || now - observed.t > camera.maxFrameAgeMs) {
+    ledgeGate.cancel();
+    return;
+  }
+  // Lowering the hands or opening them ends the previous TOP gesture.
+  // On a bookmarked return, the same deliberate break starts the next pitch.
+  if (!ledgeRested) {
+    ledgeRested = handsAreDownOrOpen(now);
+    if (!ledgeRested) {
+      text("ledge-cue", "Lower or open both hands to take a break.");
+      return;
+    }
+  }
+  if (!ledgeGate.active) ledgeGate.arm("Continue from ledge");
+  if (ledgeGate.update(now, observed.sequence, freshJugPair(now))) {
+    continueOuting();
+    return;
+  }
+  text("ledge-cue", "When ready, hold two Jug fists near your chest to continue.");
+}
 function overlay() {
   const out = el("game-overlay");
+  if (onLedge) {
+    ledgeOverlay(out);
+    return;
+  }
   if (mode === "intro") {
     out.classList.add("hidden");
     return;
@@ -2096,6 +2340,10 @@ function overlay() {
   }
   out.classList.remove("hidden");
   if (sim.state === "finished" || sim.state === "fallen") {
+    if (sim.route.rehearsal) {
+      rehearsalResult(out);
+      return;
+    }
     if (sim.state === "finished" && !isReview && !lab) {
       const key = `${mode}${sim.assisted ? ":assisted" : ""}${checkpointPractice ? ":checkpoint" : ""}:${routeRecordId(sim.route)}`;
       const prevBest = save.best[key];
@@ -2103,6 +2351,17 @@ function overlay() {
       save.best[key] = Math.min(prevBest || Infinity, sim.time);
       persist();
       renderFrontBoulderGrid();
+      if (experience === "freerider" && !checkpointPractice) {
+        if (index === hollowIndex) {
+          arriveAtLedge();
+          return;
+        }
+        if (index === monsterIndex) {
+          save.freeriderOutingSent = true;
+          save.freeriderLedge = false;
+          persist();
+        }
+      }
     }
     out.innerHTML = `<div class="overlay-card"><span class="eyebrow">${isReview ? "BETA REVIEW" : sim.state === "finished" ? `${sim.route.difficulty} · PROBLEM SENT!` : "OFF THE WALL"}</span><h2>${sim.state === "finished" ? "Top matched." : "Back on the mat."}</h2><p>${sim.state === "finished" ? `${sim.catchCount} catches · ${sim.time.toFixed(1)} seconds${sim.longestFlight >= 0.08 ? ` · ${sim.longestFlight.toFixed(2)}s flight` : ""}${sim.apexCatchCount ? ` · ${sim.apexCatchCount} apex` : ""}` : sim.lastCause || "Shake out your hands, read the holds, and commit to the pull."}${isReview ? " · Review does not change your progress." : ""}</p><button class="primary" id="result-main">${isReview ? "Back to your climb" : sim.state === "finished" && index < routes.length - 1 ? "Next boulder →" : "Try again ↻"}</button><div class="result-links"><button id="review">Review attempt</button>${lastCheckpoint && !isReview ? '<button id="checkpoint">Practice last catch</button>' : ""}<button id="save-replay">Save replay</button></div></div>`;
     if (mode === "camera" && sim.state === "fallen" && !isReview && !lab) {
@@ -2116,6 +2375,13 @@ function overlay() {
       retryRoute(
         !isReview && sim.state === "finished" && index < routes.length - 1 ? index + 1 : index,
       );
+    if (experience === "freerider" && index === monsterIndex && sim.state === "finished" && !isReview && !checkpointPractice) {
+      out.querySelector("h2")!.textContent = "Freerider outing complete.";
+      el("result-main").textContent = "Back to the atlas";
+      el("result-main").onclick = () => document.querySelector<HTMLAnchorElement>(".wordmark")!.click();
+    }
+    if (sim.route.twoLines && sim.state === "finished" && !isReview && !checkpointPractice)
+      undertowResult(out);
     el("review").onclick = startReview;
     el("save-replay").onclick = () => download(sim.replay());
     if (lastCheckpoint && !isReview) el("checkpoint").onclick = checkpoint;
@@ -2130,6 +2396,7 @@ function overlay() {
   }
 }
 function hud() {
+  betaButton.hidden = onLedge || !!sim.route.rehearsal;
   motionFeedback.classList.toggle(
     "hidden",
     mode === "intro" ||
@@ -2211,11 +2478,14 @@ function hud() {
   const done = sim.route.holds.filter(
     (h) => h.checkpoint && sim.visited.has(h.id),
   ).length;
-  freeriderMap.progress(sim.state === "finished" ? 1 : done / (total + 1));
+  freeriderMap.progress(onLedge || sim.state === "finished" ? 1 : done / (total + 1));
   el("progress-label").textContent =
+    onLedge ? "Hollow Flake complete · ledge" :
+    sim.route.rehearsal ? (sim.landedRouteDyno ? "Transfer caught" : "Catch the rightward dyno") :
+    sim.state === "finished" ? "Top matched" :
     `${sim.objectiveCue || "Match TOP to send"} · ${done}/${total} holds${sim.landedRouteDyno ? " · DYNO ✓" : ""}`;
   el("progress-fill").style.width =
-    `${sim.state === "finished" ? 100 : (100 * done) / Math.max(1, total)}%`;
+    `${onLedge || sim.state === "finished" ? 100 : (100 * done) / Math.max(1, total)}%`;
   el("clock").textContent =
     `${String(Math.floor(sim.time / 60)).padStart(2, "0")}:${String(Math.floor(sim.time % 60)).padStart(2, "0")}`;
 
@@ -2312,6 +2582,8 @@ function hud() {
         instruction = "Reach and close to catch.";
       } else if (next.finish) {
         instruction = "Bring both hands to TOP and hold.";
+      } else if (sim.route.twoLines && dyno && hands.every(side => sim.contacts[side]?.hold.id === dyno.from[0])) {
+        instruction = "Take the jugs or swing right for DYNO RAIL.";
       } else if (dyno?.from.includes(next.id) && dyno.from[0] === dyno.from[1]) {
         instruction = "Match both hands here to set up the launch.";
       } else if (free.length === 1) {
@@ -2509,7 +2781,8 @@ function frame(t: number) {
     }
   }
   updateCalibration(t);
-  if (sim.state === "fallen") updateGestureRetry(t);
+  if (onLedge) updateLedge(t);
+  if (sim.state === "fallen" || sim.state === "finished") updateGestureRetry(t);
   updateCameraStart(t);
   if (mode !== "intro" && !review) sim.setInput(inputs);
   const liveFocusAllowed =
@@ -2599,6 +2872,8 @@ function frame(t: number) {
         lastKnownDynoVector = { ...sim.dynoVector };
       }
       sim.step();
+      if (sim.rehearsalAttempt && sim.flight > 0 && t - lastDrillTrackingGap <= 250)
+        sim.rehearsalAttempt.trackingInterrupted = true;
       if (sim.catchCount > lastCatchCountForFocus) {
         lastCatchCountForFocus = sim.catchCount;
         dynoFocusCooldown = 0;
@@ -2714,7 +2989,7 @@ function frame(t: number) {
       }
     audio.play(sim.events);
   }
-  renderer.render(sim, selected, mode !== "intro", dt);
+  renderer.render(sim, selected, mode !== "intro" && !onLedge, dt);
   if (testRecorder.active) {
     const elapsed = (t - testRecorder.started) / 1000;
     text("recording-clock", `● RECORDING ${Math.floor(elapsed)} / 60s`);

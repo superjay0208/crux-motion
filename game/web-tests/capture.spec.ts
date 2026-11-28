@@ -44,8 +44,7 @@ test("camera play shows the uncropped feed beside the wall and expands on demand
   console.log("Webcam preview (CSS pixels)", { standard: before, enlarged: after, mobile });
 });
 
-test("two tracked Jug fists restart a fallen camera climb without a click", async ({ page }) => {
-  await provideCamera(page);
+async function providePoses(page: Page, first: "jug" | "open") {
   const input = initialInputs();
   input.left.target.y = input.right.target.y = 0.15;
   const jug = observation(input, 0, 0);
@@ -55,13 +54,17 @@ test("two tracked Jug fists restart a fallen camera climb without a click", asyn
   // result UI, retry and both countdowns run through the production entry point.
   await page.route("**/tracking.worker.js", route => route.fulfill({
     contentType: "text/javascript",
-    body: `const poses = ${JSON.stringify({ jug, open })}; self.pose = "jug";
+    body: `const poses = ${JSON.stringify({ jug, open })}; self.pose = "${first}";
       self.onmessage = ({data}) => {
         if (data.kind === "init") return postMessage({kind:"ready", delegate:"fixture"});
         data.frame.close();
         postMessage({...poses[self.pose], sequence:data.sequence, t:data.t});
       };`,
   }));
+}
+test("two tracked Jug fists restart a fallen camera climb without a click", async ({ page }) => {
+  await provideCamera(page);
+  await providePoses(page, "jug");
   await page.goto("/?route=motion-13");
   await page.locator("#camera-start").click();
   await expect.poll(() => page.evaluate(() => window.cruxMotion.camera.ready)).toBe(true);
@@ -75,4 +78,24 @@ test("two tracked Jug fists restart a fallen camera climb without a click", asyn
   await expect(page.locator("#game-overlay")).toBeHidden({ timeout: 8000 });
   await expect(page.locator("#route-name")).toHaveText("Freeblast Slab");
   expect(await page.evaluate(() => window.cruxMotion.snapshot.contacts)).toEqual(["start-l", "start-r"]);
+});
+
+test("Freerider ledge waits until the player rests and closes both fists", async ({ page }) => {
+  await provideCamera(page);
+  await providePoses(page, "jug");
+  await page.addInitScript(() => {
+    localStorage.setItem("crux-motion:v1", JSON.stringify({
+      version: 1, cleared: [], best: {}, muted: true, reduced: true, freeriderLedge: true,
+    }));
+  });
+  await page.goto("/?experience=freerider&from=ledge");
+  await page.locator("#camera-start").click();
+  await expect(page.locator("#ledge-cue")).toHaveText("Lower or open both hands to take a break.");
+  const worker = page.workers().find(w => w.url().includes("tracking.worker.js"))!;
+  await worker.evaluate(() => { Object.assign(globalThis, { pose: "open" }); });
+  await expect(page.locator("#ledge-cue")).toContainText("two Jug fists");
+  await worker.evaluate(() => { Object.assign(globalThis, { pose: "jug" }); });
+  await expect(page.locator("#route-name")).toHaveText("Monster Offwidth");
+  await expect(page.locator("#start-countdown")).toBeVisible();
+  await expect(page.locator("#game-overlay")).toBeHidden({ timeout: 8000 });
 });

@@ -34,6 +34,8 @@ export type Hold = {
 export type Route = {
   id: string;
   revision?: number;
+  rehearsal?: boolean;
+  twoLines?: boolean;
   sector?: "canyon" | "grotto" | "alpine" | "freerider";
   /** Separate printed lines for boulders with alternative approaches. */
   topoBranches?: string[][];

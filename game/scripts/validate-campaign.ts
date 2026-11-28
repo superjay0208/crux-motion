@@ -41,7 +41,7 @@ for (const controller of ["motors", "anchors"] as const) {
   );
   const results = [];
   for (let i = 0; i < routes.length; i++) {
-    const config = configs[i] ?? { controller };
+    const config = configs[i] ?? { controller, ...(routes[i].twoLines ? { skipDyno: true } : {}) };
     const s = pilot(i, config);
     if (s.state !== "finished")
       throw new Error(

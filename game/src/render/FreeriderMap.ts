@@ -31,7 +31,7 @@ export class FreeriderMap {
     this.segment = undefined;
     if (stage < 0) return;
     const paths = landmarks.map((s, i) =>
-      `<path d="${s.line}" class="fr-line${i === stage ? " current" : ""}" />`).join("");
+      `<path data-section="${s.id}" d="${s.line}" class="fr-line${i === stage ? " current" : ""}" />`).join("");
     const rows = landmarks.map((s, i) => {
       const y = 103 - i * 19;
       const end = [[56,99],[45,83],[52,59],[55,41],[67,20]][i];

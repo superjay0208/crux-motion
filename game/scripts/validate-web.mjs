@@ -336,9 +336,9 @@ try {
   const introRouteCount = await page
     .locator("#front-boulder-grid [data-intro-route]")
     .count();
-  if (introRouteCount !== 17) {
+  if (introRouteCount !== 18) {
     throw new Error(
-      `Expected 17 open boulder cards on landing (#front-boulder-grid [data-intro-route]), got ${introRouteCount}.`,
+      `Expected 18 open boulder cards on landing (#front-boulder-grid [data-intro-route]), got ${introRouteCount}.`,
     );
   }
 

@@ -32,6 +32,7 @@ const names = [
   "Monster Offwidth",
   "The Boulder Problem",
   "Enduro Corner",
+  "The Undertow",
 ];
 const hints = [
   "Start with relaxed Jug fists near your chest. Lower the supporting fist a little to pull up. Open the other hand, reach toward the glowing hold, then close into a Jug.",
@@ -51,6 +52,7 @@ const hints = [
   "Work up the two lips of the crack. Alternate your pinches and turn your palm sideways on the marked rails.",
   "Settle on the thumb pinch, reach wide left to the edge, then change back to a Jug for the bucket.",
   "Work the corner in pairs of moves. Catch each edge, then use the finishing rail to traverse out right.",
+  "Follow the jugs around the opening. From SHELF, there’s also a rightward dyno straight to the rail.",
 ];
 const beats = [
   "B1 · Jugs",
@@ -70,6 +72,7 @@ const beats = [
   "B5 · Opposing pinches",
   "B6 · Lateral crux",
   "B6 · Endurance corner",
+  "B4 · Jug line or dyno",
 ];
 const difficulties = [
   "B1",
@@ -84,7 +87,7 @@ const difficulties = [
   "B5",
   "B5",
   "B6",
-  "B4", "B5", "B5", "B6", "B6",
+  "B4", "B5", "B5", "B6", "B6", "B4",
 ];
 export const routes: Route[] = names.map((name, i) => {
   const h: Hold[] = [
@@ -205,10 +208,20 @@ export const routes: Route[] = names.map((name, i) => {
         hold("out", 0.43, 2.22, "crimp", { checkpoint: true, label: "OUT" }),
         hold("exit", 0.25, 2.48, "jug", { checkpoint: true, label: "6" }));
       break;
+    case 17:
+      dyno = { from: ["shelf", "shelf"], to: "rail", lateral: 1 };
+      h.push(hold("shelf", -0.35, 1.44, "jug", { checkpoint: true, label: "SHELF", match: true, radius: 0.21 }),
+        hold("cove", -0.67, 1.69, "jug", { checkpoint: true, label: "1" }),
+        hold("lip", -0.53, 2.0, "jug", { checkpoint: true, label: "2" }),
+        hold("rest", -0.05, 2.17, "jug", { checkpoint: true, label: "REST", match: true }),
+        hold("rim", 0.36, 2.25, "jug", { checkpoint: true, label: "4" }),
+        hold("rail", 0.56, 1.83, "jug", { checkpoint: true, label: "DYNO RAIL", match: true, radius: 0.24 }));
+      topOffset = 0.14;
+      break;
   }
   const topY = Math.max(...h.map((a) => a.p.y)) + topOffset;
   h.push(
-    hold("top", 0, topY, "jug", {
+    hold("top", i === 17 ? 0.42 : 0, topY, "jug", {
       radius: 0.27,
       match: true,
       finish: true,
@@ -217,10 +230,14 @@ export const routes: Route[] = names.map((name, i) => {
   );
   return {
     id: `motion-${String(i + 1).padStart(2, "0")}`,
-    sector: i < 4 ? "canyon" : i < 8 ? "grotto" : i < 12 ? "alpine" : "freerider",
+    sector: i === 17 ? "grotto" : i < 4 ? "canyon" : i < 8 ? "grotto" : i < 12 ? "alpine" : "freerider",
+    twoLines: i === 17 || undefined,
     topoBranches: i === 8 ? [
       ["start-l", "move-0", "move-1", "top"],
       ["start-r", "move-2", "move-3", "move-4", "move-5", "top"],
+    ] : i === 17 ? [
+      ["start-l", "shelf", "cove", "lip", "rest", "rim", "top"],
+      ["start-r", "shelf", "rail", "top"],
     ] : undefined,
     revision: i === 9 || i === 10 ? 3 : [4, 5, 6, 7, 9, 10, 11].includes(i) ? 2 : 1,
     name,
@@ -229,7 +246,7 @@ export const routes: Route[] = names.map((name, i) => {
     difficulty: difficulties[i],
     holds: h,
     start: ["start-l", "start-r"],
-    goal: i >= 12 ? "circuit" : dyno ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : "none",
+    goal: i === 17 ? "none" : i >= 12 ? "circuit" : dyno ? "flight" : i === 5 ? "cross" : i === 7 ? "undercling" : "none",
     dyno,
     theme: ["#7ce3c6", "#f3ba77", "#a3bbed"][i % 3],
     fallY: -1.6,
@@ -257,3 +274,19 @@ export function holdAction(hold: Hold, assisted = false) {
   if (Math.abs(hold.direction.x) >= 0.5 && !assisted) return grip + " · palm sideways";
   return grip;
 }
+
+/** Ricochet's actual launch and landing, with the approach removed for drills. */
+export const ricochetRehearsal: Route = (() => {
+  const route = routes.find(route => route.id === "motion-10")!;
+  const transfer = route.dyno!;
+  return {
+    ...route,
+    id: "ricochet-rehearsal",
+    name: "Ricochet rehearsal",
+    subtitle: "Swing right · release · catch",
+    hint: "Start on LAUNCH. Swing right, open both hands together, then close into a Jug at CATCH.",
+    holds: route.holds.filter(hold => transfer.from.includes(hold.id) || hold.id === transfer.to),
+    start: transfer.from,
+    rehearsal: true,
+  };
+})();

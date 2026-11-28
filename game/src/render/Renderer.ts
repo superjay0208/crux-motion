@@ -37,6 +37,7 @@ const graniteCuts: Record<string, Path2D> = Object.fromEntries(Object.entries({
   "motion-14": "M -.64 .88 l .12 .59 .17 .18 .25 .05 .38 -.23 -.55 .12 -.14 -.18 Z",
   "motion-15": "M -.04 .73 L -.12 1.15 -.18 1.43 -.12 1.64 -.19 1.92 -.09 2.18 -.14 2.44 -.03 2.91 .10 3.19 .01 2.78 .10 2.45 .22 2.19 .13 1.96 .20 1.68 .09 1.43 .07 1.14 Z",
   "motion-16": "M -.53 1.70 l .18 .10 .18 .01 -.17 -.04 Z M .43 1.31 l -.07 .35 -.09 .12 .04 -.22 Z M -.31 2.01 l .24 .10 .18 -.02 -.24 -.02 Z",
+  "motion-18": "M -.95 1.35 L -.77 1.68 -.64 1.93 -.35 2.14 .1 2.24 .69 2.43 .77 2.52 .03 2.41 -.44 2.29 -.71 2.05 -.91 1.71 Z",
   "motion-17": "M -.46 .70 L -.31 1.38 -.12 1.66 -.25 1.92 -.05 2.16 .25 2.19 .45 2.26 .14 2.16 -.10 2.12 -.31 1.94 -.19 1.64 -.37 1.38 Z",
 }).map(([id, d]) => [id, new Path2D(d)]));
 
@@ -302,7 +303,8 @@ export class Renderer {
       ctx.translate(this.origin.x, this.origin.y);
       ctx.scale(this.scale, -this.scale);
       ctx.fillStyle = "rgba(24,36,49,.40)";
-      ctx.strokeStyle = "rgba(226,204,159,.32)";
+      ctx.strokeStyle = s.route.id === "motion-14"
+        ? "rgba(255,215,141,.63)" : "rgba(226,204,159,.32)";
       ctx.lineWidth = 1 / this.scale;
       ctx.fill(cut);
       ctx.stroke(cut);

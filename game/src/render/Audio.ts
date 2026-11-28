@@ -5,6 +5,7 @@ export class AudioFeedback {
   context: AudioContext | null = null;
   muted = false;
   private last = 0;
+  private ledgeWind: { stop: () => void } | null = null;
   private capture: MediaStreamAudioDestinationNode | null = null;
   private silence: ConstantSourceNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
@@ -122,6 +123,36 @@ export class AudioFeedback {
     this.out(c, g);
     src.start(start);
     src.stop(start + dur + 0.015);
+  }
+
+  playLedgeWind() {
+    const context = this.context;
+    if (!context || this.muted || context.state !== "running" || this.ledgeWind) return;
+    const buffer = this.noise(context);
+    if (!buffer) return;
+    const wind = context.createBufferSource();
+    wind.buffer = buffer;
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 400;
+    const gain = context.createGain();
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.9);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.5);
+    wind.connect(filter).connect(gain);
+    this.out(context, gain);
+    wind.loop = true;
+    wind.start();
+    wind.stop(now + 4.55);
+    this.ledgeWind = { stop: () => wind.stop() };
+    const node = this.ledgeWind;
+    wind.onended = () => { if (this.ledgeWind === node) this.ledgeWind = null; };
+  }
+
+  stopLedgeWind() {
+    this.ledgeWind?.stop();
+    this.ledgeWind = null;
   }
 
   play(events: SimEvent[]) {

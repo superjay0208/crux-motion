@@ -18,14 +18,15 @@ export class Rig {
   readonly bodies: Body[] = [];
   readonly joints: RevoluteJoint[] = [];
   work = 0;
-  constructor(readonly world: World) {
-    this.torso = this.box(v(0, 0.32), 0.19, 0.38, 33);
-    this.legs = this.box(v(0, -0.43), 0.13, 0.34, 18.6);
-    this.joint(this.torso, this.legs, v(0, -0.05), -0.65, 0.65, 0);
+  constructor(readonly world: World, start?: { center: V; hands: Record<Hand, V> }) {
+    const offset = start ? sub(start.center, v(0, 1.1)) : v();
+    this.torso = this.box(add(v(0, 0.32), offset), 0.19, 0.38, 33);
+    this.legs = this.box(add(v(0, -0.43), offset), 0.13, 0.34, 18.6);
+    this.joint(this.torso, this.legs, add(v(0, -0.05), offset), -0.65, 0.65, 0);
     for (const side of hands) {
       const s = side === "left" ? -1 : 1,
-        shoulder = v(s * 0.19, 0.6),
-        target = v(s * 0.32, 1.1),
+        shoulder = add(v(s * 0.19, 0.6), offset),
+        target = start?.hands[side] ?? v(s * 0.32, 1.1),
         solve = ik(shoulder, target, 0.36, 0.39, s);
       const elbow = add(
         shoulder,

@@ -95,7 +95,7 @@ test("landing page loads with zero runtime errors, zero 4xx/5xx responses, and z
   await expect(page.locator("#practice-start")).toBeVisible();
   await expect(page.locator("#wall")).toBeVisible();
   await expect(page.locator("#front-boulder-grid .boulder-card")).toHaveCount(
-    17,
+    18,
   );
   await expect(
     page.locator("#front-boulder-grid .boulder-card[disabled]"),
@@ -145,7 +145,7 @@ test("the field guide draws route-specific maps and opens each sector on a phone
   const guards = attachRuntimeGuards(page);
   await page.goto("/");
   const maps = page.locator(".card-topo");
-  await expect(maps).toHaveCount(17);
+  await expect(maps).toHaveCount(18);
   const printedMaps = await maps.evaluateAll(nodes => nodes.map(n => (n as HTMLCanvasElement).toDataURL()));
   expect(new Set(printedMaps).size).toBeGreaterThan(9);
   await expect(page.locator("#wall-label")).toHaveText("Ember Canyon");
@@ -365,10 +365,10 @@ test("practice controls flow exercises canvas, wrist drag, stamina HUD, 3 grips,
     )
     .toBe(true);
 
-  // Open #routes-button, verify 17 unlocked routes, select Cross-Body (route 5), and capture crossed-arm beta frame
+  // Open #routes-button, verify 18 unlocked routes, select Cross-Body (route 5), and capture crossed-arm beta frame
   await page.locator("#routes-button").click();
   await expect(page.locator("#modal")).toHaveAttribute("open", "");
-  await expect(page.locator("#modal [data-route]")).toHaveCount(17);
+  await expect(page.locator("#modal [data-route]")).toHaveCount(18);
   await expect(page.locator("#modal [data-route][disabled]")).toHaveCount(0);
   await page.locator('#modal [data-route="5"]').click();
   await expect(page.locator("#modal")).not.toHaveAttribute("open", "");
@@ -800,5 +800,53 @@ test("Launchpad (motion-07) charges dyno momentum, triggers simultaneous KeyV/#r
     expect(box!.y + box!.height).toBeLessThanOrEqual(721);
   }
 
+  guards.assertClean();
+});
+
+test("Ricochet rehearsal retries at the launch and prints the missed flight", async ({ page }) => {
+  await page.goto("/?experience=rehearsal&mode=practice");
+  await expect(page.locator("#route-name")).toHaveText("Ricochet rehearsal");
+  expect(await page.evaluate(() => window.cruxMotion.snapshot.contacts)).toEqual(["move-0", "move-0"]);
+  await page.locator("#resume").click();
+  await page.locator("#wall").focus();
+  await page.keyboard.press("v");
+  await expect(page.getByRole("heading", { name: "Read your flight." })).toBeVisible();
+  await expect(page.locator("#dyno-print")).toBeVisible();
+  await expect(page.locator("#dyno-feedback")).toContainText("momentum");
+  await page.locator("#result-main").click();
+  await expect(page.locator("#game-overlay")).toBeHidden();
+  expect(await page.evaluate(() => window.cruxMotion.snapshot.contacts)).toEqual(["move-0", "move-0"]);
+  expect(await page.evaluate(() => window.cruxMotion.snapshot.visited)).toEqual([]);
+});
+
+test("Freerider ledge restores a bookmark, inks the map, and opens the next pitch", async ({ page }) => {
+  const guards = attachRuntimeGuards(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("crux-motion:v1")) {
+      localStorage.setItem("crux-motion:v1", JSON.stringify({
+        version: 1, cleared: [], best: {}, muted: true, reduced: true, freeriderLedge: true,
+      }));
+    }
+  });
+  await page.goto("/?experience=freerider&from=ledge&mode=practice");
+  await expect(page.getByRole("heading", { name: "Above Hollow Flake." })).toBeVisible();
+  await expect(page.locator(".ledge-panorama")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#watch-beta")).toBeHidden();
+  await expect(page.locator("#freerider-map")).toHaveAttribute("data-hollow-complete", "true");
+  await page.locator("#ledge-bookmark").click();
+  await expect(page.getByRole("link", { name: /Resume at the ledge/ })).toBeVisible();
+  await page.getByRole("link", { name: /Resume at the ledge/ }).click();
+  await page.locator("#practice-start").click();
+  await expect(page.getByRole("heading", { name: "Above Hollow Flake." })).toBeVisible();
+  await page.screenshot({ path: resolve(screenshotsDir, "freerider-ledge.jpg"), type: "jpeg", quality: 89 });
+  await page.locator("#ledge-continue").click();
+  await expect(page.locator("#route-name")).toHaveText("Monster Offwidth");
+  await expect(page.locator("#freerider-map")).toHaveAttribute("data-hollow-complete", "true");
+  await expect(page.locator("#resume")).toBeVisible();
+
+  await page.goto("/?route=motion-15&mode=practice");
+  await expect(page.locator("#route-name")).toHaveText("Monster Offwidth");
+  await expect(page.locator("#freerider-map")).toHaveAttribute("data-hollow-complete", "false");
   guards.assertClean();
 });

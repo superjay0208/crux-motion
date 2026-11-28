@@ -1,6 +1,6 @@
 import { Simulation } from "../src/core/Simulation";
 import { routes } from "../src/core/levels";
-import { hands, type Hand, type Hold } from "../src/core/types";
+import { hands, type Hand, type Hold, type Route } from "../src/core/types";
 import { v, sub, dist, clamp } from "../src/core/math";
 export type PilotOptions = {
   controller?: "anchors" | "motors";
@@ -12,10 +12,11 @@ export type PilotOptions = {
   releaseTick?: number;
   finishInside?: boolean;
   skipDyno?: boolean;
+  route?: Route;
 };
 export function pilot(index: number, opts: PilotOptions = {}) {
   const controller = opts.controller ?? "motors";
-  const sim = new Simulation(routes[index], "scripted practice", controller);
+  const sim = new Simulation(opts.route ?? routes[index], "scripted practice", controller);
   sim.start();
   const input = structuredClone(sim.input);
   const orientFor = (h: Hold) =>
@@ -230,7 +231,9 @@ export function pilot(index: number, opts: PilotOptions = {}) {
 
   const allTargets = sim.route.holds.filter((h) => h.checkpoint || h.finish);
   const targets =
-    index === 8
+    sim.route.twoLines
+      ? allTargets.filter(h => opts.skipDyno ? h.id !== "rail" : ["shelf", "rail", "top"].includes(h.id))
+      : index === 8
       ? allTargets.filter((h) =>
           ["move-2", "move-3", "move-4", "move-5", "top"].includes(h.id),
         )

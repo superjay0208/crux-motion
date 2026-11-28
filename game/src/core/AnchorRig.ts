@@ -15,8 +15,9 @@ export class AnchorRig extends Rig {
   private before = v();
   private sway = 0;
   private lastCorrection = v();
-  constructor(world: World) {
-    super(world);
+  constructor(world: World, start?: ConstructorParameters<typeof Rig>[1]) {
+    super(world, start);
+    if (start) this.endpoints = { ...start.hands };
     // The hip remains passive. Arm shapes are retargeted graphics and have no
     // competing joint motors/constraints injecting work into the player body.
     for (const j of this.joints.slice(1)) world.destroyJoint(j);

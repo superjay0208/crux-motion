@@ -92,6 +92,7 @@ export class Simulation {
   longestFlight = 0;
   finishDwell = 0;
   catchCount = 0;
+  readonly catchLine: string[] = [];
   apexCatchCount = 0;
   dynoCharge = 0;
   dynoReady = false;
@@ -112,6 +113,16 @@ export class Simulation {
   private launchHolds = new Set<string>();
   private leftFromMarkedHolds = false;
   landedRouteDyno = false;
+  rehearsalAttempt?: {
+    simultaneous: boolean;
+    charge: number;
+    lateralSpeed: number;
+    trackingInterrupted: boolean;
+    passedOpen: boolean;
+    path: V[];
+    closest: number;
+    closestIndex: number;
+  };
   private openedHold: Partial<Record<Hand, string>> = {};
   private slippedHold: Partial<Record<Hand, string>> = {};
   private armFrameTick = { left: 0, right: 0 };
@@ -147,10 +158,12 @@ export class Simulation {
       ? "anchors"
       : "motors",
   ) {
-    this.rig =
-      controller === "anchors"
-        ? new AnchorRig(this.world)
-        : new Rig(this.world);
+    const launch = route.rehearsal ? route.holds.find(h => h.id === route.start[0]) : undefined;
+    const spawn = launch ? { center: launch.p, hands: {
+      left: add(launch.p, v(-0.09, 0)),
+      right: add(launch.p, v(0.09, 0)),
+    } } : undefined;
+    this.rig = controller === "anchors" ? new AnchorRig(this.world, spawn) : new Rig(this.world, spawn);
     for (const [i, side] of hands.entries()) {
       const hold = route.holds.find((h) => h.id === route.start[i])!;
       this.attach(side, hold, this.rig.hand(side), true);
@@ -277,6 +290,13 @@ export class Simulation {
       const launchVec = locked ? { ...locked.vec } : { ...this.dynoVector };
       const direction = this.route.dyno?.lateral;
       if (direction && launchVec.x * direction < 0.38) this.leftFromMarkedHolds = false;
+      if (this.route.rehearsal) {
+        this.rehearsalAttempt = {
+          simultaneous, charge: effectiveCharge, lateralSpeed: launchVec.x,
+          trackingInterrupted: false, passedOpen: false,
+          path: [{ ...this.rig.com() }], closest: Infinity, closestIndex: 0,
+        };
+      }
       const launchSource = locked ? locked.source : this.dynoSource;
       const sag = locked ? Math.max(0, locked.comY - this.rig.com().y) : 0;
       this.pendingDyno = null;
@@ -369,6 +389,7 @@ export class Simulation {
     this.contacts[side] = contact;
     if (!start) {
       this.catchCount++;
+      if (this.route.twoLines && this.catchLine.length < 128) this.catchLine.push(hold.id);
       if (this.catchFeedback?.side === side) this.catchFeedback = undefined;
       if (hold.checkpoint && this.route.topoBranches)
         this.activeBranch = this.route.topoBranches.find(branch => branch.includes(hold.id));
@@ -538,6 +559,9 @@ export class Simulation {
           : 0;
       const dynoGrace = airborne && this.dynoLaunch && nonLaunchHold ? 0.04 : 0;
       const sweepTol = radius + 0.025 + assist + dynoGrace;
+      if (airborne && this.rehearsalAttempt && hold.id === this.route.dyno?.to &&
+          this.input[side].grip === "release" && dist(center, point) <= sweepTol)
+        this.rehearsalAttempt.passedOpen = true;
       const endTol = (dynoGrace > 0 ? 0.11 : 0.08) + assist;
       if (dist(center, point) > sweepTol || dist(to, point) > endTol) continue;
       if (!eligible) {
@@ -1074,6 +1098,22 @@ export class Simulation {
       }
       this.flight += this.dt;
     } else if (this.flight > 0) this.flight = 0;
+    if (this.route.rehearsal && this.rehearsalAttempt && (!count || this.landedRouteDyno)) {
+      const attempt = this.rehearsalAttempt;
+      const target = this.route.holds.find(h => h.id === this.route.dyno!.to)!;
+      const distance = Math.min(...hands.map(side => dist(this.rig.hand(side), target.p)));
+      if (this.tick % 3 === 0 || this.landedRouteDyno || distance < attempt.closest)
+        attempt.path.push({ ...this.rig.com() });
+      if (distance < attempt.closest) {
+        attempt.closest = distance;
+        attempt.closestIndex = attempt.path.length - 1;
+      }
+      if (this.landedRouteDyno) {
+        this.state = "finished";
+        this.emit("finish", target.p, "Transfer caught", undefined, 1, "finish");
+        return;
+      }
+    }
     // Keep crossed/flew/undercling as optional style telemetry
     if (this.rig.hand("left").x > this.rig.hand("right").x + 0.12 && count > 0)
       this.crossed = true;
